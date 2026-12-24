@@ -1,0 +1,87 @@
+{
+  "schema": "asmr-bilingual-workflow/1.1",
+  "name": "asmr-bilingual-softsub-workflow",
+  "version": "1.1.0",
+  "language": "zh-CN",
+  "entrypoint": "AGENT_RUNBOOK.md",
+  "quickstart": "README.md",
+  "input_sources_doc": "INPUT_SOURCES.md",
+  "still_video_doc": "STILL_VIDEO.md",
+  "dependencies": "DEPENDENCIES.md",
+  "validation": "VALIDATION.md",
+  "inputs": {
+    "required": ["source"],
+    "optional": ["image", "part", "style_preset", "name_glossary", "cookies", "out_prefix"],
+    "source_examples": [
+      "https://www.bilibili.com/video/BV...",
+      "https://ch.nicovideo.jp/<channel>/video",
+      "https://nicochannel.jp/...",
+      "https://www.nicovideo.jp/watch/sm...",
+      "https://www.youtube.com/watch?v=...",
+      "D:\\media\\local_audio.flac"
+    ]
+  },
+  "source_adapters": {
+    "bilibili": {
+      "auth": "cookies (Netscape file or browser)",
+      "audio": "30251 FLAC preferred; always keep 30280 AAC for MP4 compatibility",
+      "video_softsub": "highest compatible H.264 video-only format; no re-encoding",
+      "multipart": "explicit ?p=N and --no-playlist; unspecified -> only P1 and tell the user"
+    },
+    "nicoch": {
+      "auth": "logged-in Niconico cookie with channel membership for restricted videos",
+      "audio": "yt-dlp bestaudio/best (use latest yt-dlp)",
+      "video_softsub": "optional; highest H.264 if original footage is requested",
+      "notes": "yt-dlp 2026.12.12 has niconico:channel / NiconicoChannelPlus extractors; never bypass access controls"
+    },
+    "youtube": {
+      "auth": "browser cookies for age-restricted/member/private content the account can access",
+      "audio": "yt-dlp bestaudio/best (usually webm/Opus; no transcoding needed for ASR)",
+      "video_softsub": "optional; highest H.264 if original footage is requested",
+      "notes": "may require Deno 2.3+ JS runtime and current yt-dlp; don't batch download playlists without consent"
+    },
+    "local": {
+      "auth": "none",
+      "audio": "pass local audio/video directly to ChickenRice/render_still_video.py",
+      "video_softsub": "optional; separate/extracted audio is needed for mux_softsub.py"
+    }
+  },
+  "defaults": {
+    "scope": "Only the user-requested part; for multi-P with no part specified: P1 only and state that other parts were not processed.",
+    "media_mode": "If the user supplied an image: still-image video with burned ASS + audio; audio-only without image: deliver audio+subtitles and state no video; original-footage softsub only on request.",
+    "subtitle_language": ["zh-CN", "ja"],
+    "style_config": "subtitle_style.json",
+    "active_preset": "01_soft_round_strawberry",
+    "audio_policy": "Prefer source best audio; Bilibili 30251 FLAC first, else 30280 AAC (Bilibili) or yt-dlp bestaudio/best (other sources). Original softsub MKV copies audio; still-video MP4 defaults AAC; optional still MKV copies FLAC/Opus.",
+    "video_policy_softsub": "Highest available H.264 resolution/fps/bitrate video-only format; no re-encoding.",
+    "still_video": {
+      "size": "1920x1080",
+      "fps": 15,
+      "codec": "libx264 yuv420p",
+      "crf": 18,
+      "x264_preset": "medium",
+      "fit_default": "cover",
+      "audio_default": "aac 192k",
+      "optional_lossless": "mkv with --audio-codec copy (e.g. FLAC source)"
+    },
+    "mov_text_note": "Original-footage MP4 cannot store ASS styling/embedded fonts; use MKV for styled softsubs or use still-video burn-in."
+  },
+  "stages": [
+    {"id": "preflight", "description": "Check tool versions, GPU, disk, fonts, cookies access; read source/still docs.", "manual": "AGENT_RUNBOOK.md#2-一次性环境设置"},
+    {"id": "probe", "description": "Identify source type, duration, parts/playlist, formats; confirm scope.", "manual": "INPUT_SOURCES.md"},
+    {"id": "audio", "description": "Obtain best audio. Given-image mode only needs audio (skip original video).", "outputs": ["audio input"]},
+    {"id": "asr", "description": "Transcribe Japanese audio with ChickenRice; parse SRT to segments.json.", "tools": ["ChickenRice infer.exe", "tools/srt_to_segments.py"], "outputs": ["*.srt", "*.vtt", "segments.json"]},
+    {"id": "translate", "description": "Agent translates every ASR segment into Simplified Chinese; write idx<TAB>text TSV.", "manual": "templates/translation_guide.md", "outputs": ["zh_translations.tsv"]},
+    {"id": "build_subtitles", "description": "Build zh-CN, bilingual SRT/VTT/ASS and stats using the active style preset.", "tool": "tools/build_subtitles.py", "outputs": ["*.zh-CN.srt", "*.zh-CN.vtt", "*.ja-raw.srt", "*.ja-raw.vtt", "*.bilingual.srt", "*.bilingual.vtt", "*.bilingual.ass", "stats.json"]},
+    {"id": "still_video", "description": "DEFAULT when an image is given: loop provided image + audio + burned-in ASS -> still.mp4 (optional still.mkv with FLAC/Opus copy).", "tool": "tools/render_still_video.py", "when": "image supplied", "outputs": ["*.still.mp4", "*.still.mkv (optional)"]},
+    {"id": "original_video_softsub", "description": "OPTIONAL only when original footage is wanted: download H.264 video-only format and mux softsubs.", "tools": ["yt-dlp", "tools/mux_softsub.py"], "outputs": ["*.softsub.mkv", "*.softsub.mp4", "*.softsub.probe.json"]},
+    {"id": "qa", "description": "Check font coverage, verify still video OR softsub delivery, inspect preview frame, write report.", "tools": ["tools/check_font_coverage.py", "tools/verify_still_video.py", "tools/verify_delivery.py"], "success": ["FONT_COVERAGE_PASS", "STILL_VERIFY_PASS or VERIFY_PASS"], "outputs": ["report.md", "ass_preview.png"]}
+  ],
+  "required_final_files": {
+    "always": ["{prefix}.bilingual.ass", "{prefix}.bilingual.srt", "{prefix}.bilingual.vtt", "{prefix}.zh-CN.srt", "{prefix}.zh-CN.vtt", "{prefix}.ja-raw.srt", "{prefix}.ja-raw.vtt", "stats.json", "report.md", "ass_preview.png"],
+    "still_image_mode": ["{prefix}.still.mp4", "{prefix}.still.mkv (optional lossless)"],
+    "original_softsub_mode": ["{prefix}.softsub.mkv", "{prefix}.softsub.mp4", "{prefix}.softsub.probe.json"],
+    "audio_only_without_image": ["audio input + subtitle files; state no video"]
+  },
+  "not_bundled": ["yt-dlp", "ffmpeg/ffprobe", "ChickenRice and models", "fonts", "cookies", "real video/audio", "actual transcripts/translations"]
+}

@@ -1,0 +1,255 @@
+{
+  "schema": "asmr-bilingual-workflow-package/1.1",
+  "name": "asmr_bilingual_workflow",
+  "version": "1.1.0",
+  "created": "2026-12-24",
+  "locale": "zh-CN",
+  "entrypoint": "AGENT_RUNBOOK.md",
+  "readme": "README.md",
+  "workflow": "workflow.json",
+  "sources": "INPUT_SOURCES.md",
+  "still_video": "STILL_VIDEO.md",
+  "dependencies": "DEPENDENCIES.md",
+  "validation": "VALIDATION.md",
+  "not_bundled": [
+    "yt-dlp",
+    "ffmpeg/ffprobe",
+    "ChickenRice and ASR models",
+    "font binaries",
+    "browser cookies",
+    "real project videos/audio",
+    "actual transcripts/translations"
+  ],
+  "defaults": {
+    "scope": "only requested part; multi-P or playlist unspecified -> P1/one item only and tell the user",
+    "media_mode": "image given -> still image + burned ASS + audio (no original video); audio-only without image -> audio+subtitles; original footage softsub only on request",
+    "subtitles": "zh-CN on top + raw ja ASR below; also zh-only and ja-only tracks",
+    "style_preset": "01_soft_round_strawberry",
+    "audio": "prefer platform lossless (Bilibili 30251 FLAC) else bestaudio; original softsub MKV copies audio; still MP4 AAC; optional still MKV copy audio (FLAC/Opus)",
+    "video_softsub": "highest available H.264 compatible video-only format; no re-encoding",
+    "still_video": {
+      "size": "1920x1080",
+      "fps": 15,
+      "crf": 18,
+      "x264_preset": "medium",
+      "fit": "cover",
+      "audio": "AAC 192k",
+      "optional_lossless": "mkv --audio-codec copy"
+    },
+    "sources": [
+      "Bilibili",
+      "nicoch (Niconico Channel / Channel Plus)",
+      "YouTube",
+      "local file"
+    ]
+  },
+  "file_count": 41,
+  "total_bytes": 784399,
+  "files": [
+    {
+      "path": "AGENT_RUNBOOK.md",
+      "bytes": 19173,
+      "sha256": "222a12459d42b4c3b42ee66bdb61d7f4ceae5b55db9b7020cb30ca1b07c65850"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2410,
+      "sha256": "0bc7a3f649330fb9b739a60c118629059cdefb5b29011050e36e202d2302ced9"
+    },
+    {
+      "path": "CHECKLIST.md",
+      "bytes": 3534,
+      "sha256": "6f9ba10a708f2085df1079a25261a340e8632f81fe80c7a57aec5faba84e74d6"
+    },
+    {
+      "path": "DEPENDENCIES.md",
+      "bytes": 6335,
+      "sha256": "c0964c3415d67684d0df0650603c167f87aa72d4abe62253e1a2a1d810ef8cd1"
+    },
+    {
+      "path": "INPUT_SOURCES.md",
+      "bytes": 7804,
+      "sha256": "ade1cc5ce423a1b535e9a370697a055924dfff56171800e818d22d5a37e266a6"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7299,
+      "sha256": "7cd1544c0f9a0138fc4359d962283719be749bf4131b1ac2b812918340f0bd01"
+    },
+    {
+      "path": "STILL_VIDEO.md",
+      "bytes": 5246,
+      "sha256": "bc9aade381258e5c10778fe49df555475d99aeab239f1d0bd6ec0ed4781cd7b5"
+    },
+    {
+      "path": "VALIDATION.md",
+      "bytes": 2942,
+      "sha256": "b4ee0a41218739ffc07cb84a1b1ba5f9c67cb557ac517d35dc6082305973c5f9"
+    },
+    {
+      "path": "subtitle_style.json",
+      "bytes": 2826,
+      "sha256": "743721dd765b308ad541c3fee8682ae625132faf4d9c91884abcdce13d214c12"
+    },
+    {
+      "path": "workflow.json",
+      "bytes": 6273,
+      "sha256": "6aa032daa7358a3d8a3696ecff536beeb5ca16cb4def2c309608b70d425dc31f"
+    },
+    {
+      "path": "assets/fonts/README.md",
+      "bytes": 2458,
+      "sha256": "2139ec85cb4941a43c67a02593882fc0601aff67784afb56267506fc1cf55daf"
+    },
+    {
+      "path": "assets/fonts/SHA256SUMS.txt",
+      "bytes": 741,
+      "sha256": "0d63f9cc1730bfdef6d03aaa8fea00d67766608a2a19eb399fb8be2ff6ed1cdb"
+    },
+    {
+      "path": "examples/README.md",
+      "bytes": 1896,
+      "sha256": "ffe04164d56c2bd2fbdbd8453c96797fd75acb4126744e99af4396e32df7d4f9"
+    },
+    {
+      "path": "examples/sample.ja.srt",
+      "bytes": 256,
+      "sha256": "a8f9f10c87511bd881f29bdc95f06af7b8b953141228d0ecd08c26f1f9ef417e"
+    },
+    {
+      "path": "examples/sample.vtt",
+      "bytes": 256,
+      "sha256": "820d7e60f09c4ad56ff842700eaf8d03f66f09317a7c1da1fd2f4b11344a451a"
+    },
+    {
+      "path": "examples/sample_audio.flac",
+      "bytes": 178814,
+      "sha256": "66889b56f24c4ce1aaa49e969547bdb79ee8acf802a1a7a4e0c9c211b05eea7d"
+    },
+    {
+      "path": "examples/sample_audio.m4a",
+      "bytes": 159794,
+      "sha256": "9425e699656860a438c96fa1cfd333011f0279734df030f0652d909a501def60"
+    },
+    {
+      "path": "examples/sample_cover.png",
+      "bytes": 133989,
+      "sha256": "608c804d6f456f5fcab89d701597d1efc52281ae42d413d84580f5ea3af21796"
+    },
+    {
+      "path": "examples/sample_segments.json",
+      "bytes": 394,
+      "sha256": "58af48e03da7fd8f5703164a1b0b55f303407290006f9ccf4a16f99bfa8630a7"
+    },
+    {
+      "path": "examples/sample_translations.tsv",
+      "bytes": 74,
+      "sha256": "0bc640aae0bd40f16ab8d741ab98067d69bbb11cbe555fbed83ce2138c9a6c5f"
+    },
+    {
+      "path": "examples/expected/README.md",
+      "bytes": 618,
+      "sha256": "364e8cf3eff8bfd7babc5e1ded0ff78f9073ec2381d19c31b5c01800f3b018b5"
+    },
+    {
+      "path": "examples/expected/sample.bilingual.ass",
+      "bytes": 1159,
+      "sha256": "6671c7e576205b8b97c273c2881928e8f0f0ba67868f0e6d54924a90865be2ed"
+    },
+    {
+      "path": "examples/expected/sample.bilingual.srt",
+      "bytes": 341,
+      "sha256": "b34c32fec4d02f4ab1b59e9fab91fff3e032d03d3edb20ae87672a70b76be803"
+    },
+    {
+      "path": "examples/expected/sample.bilingual.vtt",
+      "bytes": 339,
+      "sha256": "2b774ca2fb2a5667a19c4b5cd67c0953c9f4c2962b4eca8524085c3a2c076b1d"
+    },
+    {
+      "path": "examples/expected/sample.ja-raw.srt",
+      "bytes": 256,
+      "sha256": "a8f9f10c87511bd881f29bdc95f06af7b8b953141228d0ecd08c26f1f9ef417e"
+    },
+    {
+      "path": "examples/expected/sample.ja-raw.vtt",
+      "bytes": 256,
+      "sha256": "820d7e60f09c4ad56ff842700eaf8d03f66f09317a7c1da1fd2f4b11344a451a"
+    },
+    {
+      "path": "examples/expected/sample.zh-CN.srt",
+      "bytes": 216,
+      "sha256": "2d72981fbc02530d31bbd0f0e32e31b686cbfa5cc3cd372ffbc4750b47017535"
+    },
+    {
+      "path": "examples/expected/sample.zh-CN.vtt",
+      "bytes": 214,
+      "sha256": "ec61a812ea06d7db0d6b9fa9a4dfb678439fd3665685475dd33ba42a05b89adc"
+    },
+    {
+      "path": "examples/expected/stats.json",
+      "bytes": 385,
+      "sha256": "5788e16fb7b72afed75b0a203d3e37f012b5541f5d096c353575013261c71905"
+    },
+    {
+      "path": "examples/expected/still_preview_sample.png",
+      "bytes": 177398,
+      "sha256": "1e2d9511338b65377a56df09a357173fc8b15a7db30c6b4963519fa659b5bada"
+    },
+    {
+      "path": "templates/report_template.md",
+      "bytes": 3516,
+      "sha256": "20402013f76b20de40599c2f46bf8884c8a5b417a4b0610af525a03f44e7b81d"
+    },
+    {
+      "path": "templates/translation_guide.md",
+      "bytes": 1481,
+      "sha256": "41a80ac4f117892dfe44e1f46add87bcf15e8dbf5e5c99999fb87f320481316f"
+    },
+    {
+      "path": "templates/translations.example.tsv",
+      "bytes": 75,
+      "sha256": "2e1a262b30f2a3b852d659bc1c9e744251cab627dd466ddd5308bae15adbdee4"
+    },
+    {
+      "path": "tools/README.md",
+      "bytes": 1717,
+      "sha256": "c43f7c1623273129c77dbfbac4492089b848102068bf0f57ce6cb2b0e156e07c"
+    },
+    {
+      "path": "tools/build_subtitles.py",
+      "bytes": 16794,
+      "sha256": "89968fc51166ff4ed53b137d684588b74943b6f2aa7216bc890b1478456030b3"
+    },
+    {
+      "path": "tools/check_font_coverage.py",
+      "bytes": 3575,
+      "sha256": "2b74a7748d5b10a99127b86e1cc98f9562d0cb512a7c36874e3a215db404145b"
+    },
+    {
+      "path": "tools/mux_softsub.py",
+      "bytes": 12348,
+      "sha256": "a977ef0fcbe42cd4c8ebb651ab39912b323db594f1299fff66fc4bdba41a0797"
+    },
+    {
+      "path": "tools/render_still_video.py",
+      "bytes": 9034,
+      "sha256": "aee4ab4da019f063bfc634db871460dbfb66903a063b718881cae3710acc9c92"
+    },
+    {
+      "path": "tools/srt_to_segments.py",
+      "bytes": 1333,
+      "sha256": "000b9ff832b8a87c71fca9b56ec8b3ee5695e16754bfe08ceac92c417282021f"
+    },
+    {
+      "path": "tools/verify_delivery.py",
+      "bytes": 7207,
+      "sha256": "d1356038b404f2abfde27743c3566ab1e242a303fde5a0bc352a799001c2d6e1"
+    },
+    {
+      "path": "tools/verify_still_video.py",
+      "bytes": 3623,
+      "sha256": "0917456aaa0d8621d46af670ee5378180926361f77e0b76726c2a16b2984b0f2"
+    }
+  ]
+}

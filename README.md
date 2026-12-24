@@ -1,0 +1,111 @@
+# ASMR 双语软字幕工作流 · Agent 交接包 v1.1.0
+
+更新：2026-12-24  
+适用对象：接手 ASMR/日语音频视频的另一个 Agent 或操作者。
+
+给定来源（Bilibili / nicoch / YouTube / 本地文件）的音频或视频，工作流可完成：
+日语转写 → 简体中文翻译 → 中日双语字幕 → 校验与报告。成片可选两种形态：
+
+1. **给定图片 + 烧录字幕（v1.1 起的新默认）**：用户提供一张背景图时，只取音频，
+   用图片循环 + 中文双语 ASS 烧录成静态图视频（默认 `*.still.mp4`），不再下载原视频画面。
+2. **原画面软字幕**：仍然支持 `*.softsub.mkv` + `*.softsub.mp4`（不重编码原音视频）。
+
+第三方工具、模型、字体二进制、Cookie、实际项目的视频/音频和实际字幕都不打进包里；
+`examples/` 里只有合成的 13 秒音频、抽象封面与抽帧预览；依赖详见
+[DEPENDENCIES.md](DEPENDENCIES.md)，字体安装见 [assets/fonts/README.md](assets/fonts/README.md)。
+
+## 新版本要点（v1.1.0）
+
+- 新增 [INPUT_SOURCES.md](INPUT_SOURCES.md)：Bilibili、**nicoch（Niconico Channel/Channel Plus）**、
+  **YouTube**、**本地文件**的探测、登录、下载/输入适配。
+- 新增 [STILL_VIDEO.md](STILL_VIDEO.md)：**给定一张图片 + 音频 + 烧录双语字幕**的静态视频模式。
+- 新增 `tools/render_still_video.py` 与 `tools/verify_still_video.py`。
+- **纯音频适配**：有图 → 生成静态图视频；无图 → 交付音频 + 各字幕格式，明确说明无视频轨。
+- 保留原画面软字幕模式：`tools/mux_softsub.py` 仍可用（FLAC→MKV、AAC→MP4、自动嵌字体）。
+
+## 默认规则
+
+| 项目 | 默认 |
+|---|---|
+| 范围 | 多 P/播放列表先探测；**用户指定哪一部分就只做哪一部分**。未指定时先只做 P1 并在回复中说明，不批量处理其他分P/频道列表 |
+| 来源 | Bilibili / nicoch / YouTube / 本地文件，见 `INPUT_SOURCES.md`；只需音轨时不要下载原视频 |
+| 用户给背景图 | **优先静态图+烧录字幕**：`*.still.mp4`（可选 `*.still.mkv` FLAC 版）；不需要原视频画面 |
+| 纯音频且无图 | 交付音轨+SRT/VTT/ASS+报告，说明暂无视频；请用户给图再做视频 |
+| 若无图且要原画面 | 原画面 softsub 模式：MKV 默认 ASS 双语 + 字体附件；MP4 为兼容 `mov_text` 版 |
+| 交付语言 | **中日双语**：简体中文在上、日文原始 ASR 在下；另保留单语中文、原始日文轨 |
+| 音轨优先级 | 平台提供 FLAC（如 Bilibili `30251`）则优先 FLAC；否则用 yt-dlp 的 `bestaudio/best`。原画面 MKV 音频尽量无损直接复制；静态图默认 MP4 的音频为 AAC（兼容） |
+| 视频轨（仅 softsub 模式） | 可用的最高兼容 H.264 档（优先 1080P/60fps；按实际最高）；不重编码 |
+| 字幕样式 | `subtitle_style.json` 的 `active`：`01_soft_round_strawberry`「软团子·草莓牛奶」；内含 4 套预设 |
+| 字体 | 中文行与日文行分别使用对应字体；默认资源圆体 Medium + M PLUS Rounded 1c Medium |
+| 转写 | ChickenRice v1.10，`bfloat16`，`--no_merge_segments`；8GB 显存 OOM 时退回 `int8_float16` 并写明 |
+| 命名 | 单 P：`BV...`；多 P：`BV..._pN`；非 B 站来源可用自定义安全前缀（如 `yt_xxx`、`nico_xxx`、`local_xxx`） |
+
+历史用户偏好：`かりん/カリン` 的中文译名用 **花凛**（原始日文轨不改）；新项目以用户指定为准。
+
+## 目录结构
+
+```text
+asmr_bilingual_workflow_v1.1.0/
+├─ README.md                 本文件
+├─ AGENT_RUNBOOK.md          逐步执行手册（主入口，Bilibili 命令为基准）
+├─ INPUT_SOURCES.md          nicoch / YouTube / 本地 / Bilibili 输入适配
+├─ STILL_VIDEO.md            给定图片烧录字幕的静态视频 + 纯音频模式
+├─ DEPENDENCIES.md           外部工具/模型/字体/账号依赖清单（不含二进制）
+├─ CHECKLIST.md              执行前后检查清单
+├─ CHANGELOG.md              版本与策略记录
+├─ VALIDATION.md             自检与回归记录
+├─ workflow.json             机器可读阶段/默认策略/输出清单
+├─ MANIFEST.json             文件清单与 SHA-256
+├─ subtitle_style.json       4 个样式预设 + active + 相对字体路径
+├─ tools/
+│  ├─ build_subtitles.py     翻译 TSV + ASR segments → SRT/VTT/ASS
+│  ├─ mux_softsub.py         原画面：音频+视频+字幕 → 软字幕 MKV/MP4
+│  ├─ srt_to_segments.py     ChickenRice SRT → idx/start/end/text JSON
+│  ├─ render_still_video.py  图片循环 + 音频 + 烧录 ASS → still.mp4 / still.mkv
+│  ├─ verify_still_video.py  静态视频的容器/编码/时长校验
+│  ├─ check_font_coverage.py 可选 QA：检查当前预设字体缺字（需要 fontTools）
+│  └─ verify_delivery.py     原画面软字幕成品的最终交付校验
+├─ templates/
+│  ├─ report_template.md     交付报告模板
+│  └─ translation_guide.md   翻译、专名与断句约定
+├─ examples/                 合成的最小输入、参考输出和 sample_cover.png
+└─ assets/fonts/             字体安装说明与校验清单（字体二进制不随包分发）
+```
+
+## 最小冒烟测试（不需要外部工具）
+
+```powershell
+Set-Location 'C:\path\to\asmr_bilingual_workflow_v1.1.0'
+python -X utf8 .\tools\build_subtitles.py `
+  --video-id sample `
+  --segments .\examples\sample_segments.json `
+  --translations .\examples\sample_translations.tsv `
+  --raw-srt .\examples\sample.ja.srt `
+  --raw-vtt .\examples\sample.vtt `
+  --out-dir .\examples\check_out `
+  --title 'Sample 中日双语'
+```
+
+期望：`STYLE_PRESET 01_soft_round_strawberry`，生成 4 条中文/双语字幕和 `stats.json`。
+装上字体和 ffmpeg 后，可用 `examples/sample_cover.png` 调 `render_still_video.py` 验证静态图模式：
+```powershell
+python -X utf8 .\tools\render_still_video.py `
+  --image .\examples\sample_cover.png --audio .\examples\sample_audio.m4a `
+  --ass .\examples\expected\sample.bilingual.ass --out .\examples\sample.still.mp4
+```
+（示例音频很小，可按 `VALIDATION.md` 中的合成命令自行生成，或换任何短音频。）
+
+## 一次真实任务的最短路径
+
+1. 按 [DEPENDENCIES.md](DEPENDENCIES.md) 准备工具、Cookie、字体。
+2. 按 [INPUT_SOURCES.md](INPUT_SOURCES.md) 按来源取得音频（静态图模式无需视频轨）。
+3. 按 [AGENT_RUNBOOK.md](AGENT_RUNBOOK.md) 执行：ASR → 翻译 → `build_subtitles.py`。
+4. 有给定图片：按 [STILL_VIDEO.md](STILL_VIDEO.md) 生成 `*.still.mp4` 并校验；
+   否则按 Runbook 第 8–9 步取得原视频并封装 softsub，或用纯音频交付。
+5. 交付 `final/`：成品视频（若有）、所有 SRT/VTT/ASS、预览图、`report.md`。
+
+## 不包含内容与合规
+
+包内只有文本、脚本、配置、合成样例和一张合成封面；**不包含** yt-dlp、ffmpeg/ffprobe、
+ChickenRice 与模型、字体二进制、Cookie、实际音视频或实际字幕。Cookie 是凭证：
+不要放入交付包、日志或报告。只处理用户有权访问/备份的内容；不绕过 DRM、付费墙或访问控制。

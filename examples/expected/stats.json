@@ -1,0 +1,16 @@
+{
+  "asr_segments": 4,
+  "style_preset": "01_soft_round_strawberry",
+  "style_name": "软团子 · 草莓牛奶",
+  "zh_cues": 4,
+  "bilingual_cues": 4,
+  "zh_chars": 21,
+  "min_duration_s": 2.0,
+  "median_duration_s": 2.5,
+  "max_duration_s": 3.3,
+  "two_line_cues": 0,
+  "max_line_chars": 7,
+  "max_cue_chars": 7,
+  "first_cue_start_s": 1.0,
+  "last_cue_end_s": 12.5
+}

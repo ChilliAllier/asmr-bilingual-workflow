@@ -1,0 +1,101 @@
+{
+  "active": "01_soft_round_strawberry",
+  "presets": {
+    "01_soft_round_strawberry": {
+      "name": "软团子 · 草莓牛奶",
+      "font_zh": "Resource Han Rounded CN Medium",
+      "font_ja": "Rounded Mplus 1c Medium",
+      "zh_size": 62,
+      "ja_size": 40,
+      "zh_color": "FFF7FB",
+      "ja_color": "FFB8D1",
+      "outline_color": "5A2B3D",
+      "shadow_color": "5A2B3D",
+      "outline_zh": 3,
+      "outline_ja": 2,
+      "shadow": 1,
+      "margin_v": 46,
+      "margin_lr": 70,
+      "zh_bold": false,
+      "ja_bold": false,
+      "play_res_x": 1920,
+      "play_res_y": 1080,
+      "font_files": [
+        "assets/fonts/ResourceHanRoundedCN-Medium.ttf",
+        "assets/fonts/MPLUSRounded1c-Medium.ttf"
+      ]
+    },
+    "02_healing_letter_peach": {
+      "name": "治愈手帐 · 奶油蜜桃",
+      "font_zh": "LXGW WenKai Screen",
+      "font_ja": "Klee One SemiBold",
+      "zh_size": 64,
+      "ja_size": 42,
+      "zh_color": "FFF8E7",
+      "ja_color": "FFD1A3",
+      "outline_color": "5A3A28",
+      "shadow_color": "5A3A28",
+      "outline_zh": 3,
+      "outline_ja": 2,
+      "shadow": 1,
+      "margin_v": 46,
+      "margin_lr": 70,
+      "zh_bold": false,
+      "ja_bold": false,
+      "play_res_x": 1920,
+      "play_res_y": 1080,
+      "font_files": [
+        "assets/fonts/LXGWWenKaiScreen.ttf",
+        "assets/fonts/KleeOne-SemiBold.ttf"
+      ]
+    },
+    "03_sweet_pop_mint": {
+      "name": "甜系 Pop · 薄荷巧克力",
+      "font_zh": "ZCOOL KuaiLe",
+      "font_ja": "Hachi Maru Pop",
+      "zh_size": 62,
+      "ja_size": 40,
+      "zh_color": "F4FFFB",
+      "ja_color": "A8E6CF",
+      "outline_color": "21403A",
+      "shadow_color": "21403A",
+      "outline_zh": 3,
+      "outline_ja": 2,
+      "shadow": 1,
+      "margin_v": 46,
+      "margin_lr": 70,
+      "zh_bold": false,
+      "ja_bold": false,
+      "play_res_x": 1920,
+      "play_res_y": 1080,
+      "font_files": [
+        "assets/fonts/ZCOOLKuaiLe-Regular.ttf",
+        "assets/fonts/HachiMaruPop-Regular.ttf"
+      ]
+    },
+    "04_marshmallow_lavender": {
+      "name": "棉花糖圆体 · 薰衣草牛奶",
+      "font_zh": "Resource Han Rounded CN",
+      "font_ja": "Zen Maru Gothic",
+      "zh_size": 62,
+      "ja_size": 40,
+      "zh_color": "FBF4FF",
+      "ja_color": "D7C0FF",
+      "outline_color": "3B2A58",
+      "shadow_color": "3B2A58",
+      "outline_zh": 3,
+      "outline_ja": 2,
+      "shadow": 1,
+      "margin_v": 46,
+      "margin_lr": 70,
+      "zh_bold": true,
+      "ja_bold": true,
+      "play_res_x": 1920,
+      "play_res_y": 1080,
+      "font_files": [
+        "assets/fonts/ResourceHanRoundedCN-Bold.ttf",
+        "assets/fonts/ZenMaruGothic-Bold.ttf"
+      ]
+    }
+  }
+}
