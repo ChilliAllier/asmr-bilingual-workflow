@@ -1,5 +1,11 @@
 # 版本记录
 
+## v1.2.1 — 2026-12-26
+
+- 新增根目录 `LICENSE`（MIT License，Copyright (c) 2026 ChilliAllier）与 README 的 License 说明。
+- `workflow.json` / `MANIFEST.json` 增加 `license: MIT` 元数据并重新生成发布包；功能代码未改动。
+- 第三方工具、模型、字体、Cookie、真实音视频与真实字幕不随包分发，不在 MIT 授权范围内。
+
 ## v1.2.0 — 2026-12-26
 
 - 新增 `tools/bilibili_favorites.py`：把**整个 Bilibili 收藏夹**作为原视频/音轨来源（也支持单个

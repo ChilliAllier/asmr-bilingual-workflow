@@ -9,7 +9,7 @@ Bilibili 收藏夹、nicoch、YouTube、本地文件；字幕-only 选项适用�
 公共变量沿用 Runbook：
 
 ```powershell
-$Pkg   = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
+$Pkg   = 'C:\handoff\asmr_bilingual_workflow_v1.2.1'
 $Work  = 'C:\ASMR-Work'
 $InDir = Join-Path $Work 'input'
 $YtDlp = 'C:\Tools\yt-dlp\yt-dlp.exe'

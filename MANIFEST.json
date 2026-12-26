@@ -1,9 +1,11 @@
 {
   "schema": "asmr-bilingual-workflow-package/1.2",
   "name": "asmr_bilingual_workflow",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "created": "2026-12-26",
   "locale": "zh-CN",
+  "license": "MIT",
+  "license_file": "LICENSE",
   "entrypoint": "AGENT_RUNBOOK.md",
   "readme": "README.md",
   "workflow": "workflow.json",
@@ -60,13 +62,13 @@
       "success": "SUBTITLE_ONLY_VERIFY_PASS"
     }
   },
-  "file_count": 43,
-  "total_bytes": 837468,
+  "file_count": 44,
+  "total_bytes": 839894,
   "files": [
     {
       "path": "AGENT_RUNBOOK.md",
       "bytes": 26770,
-      "sha256": "78bd96441ff4ebdad1c8614e97fd259ebba27f7fe9866018b5eb1b010da277f2"
+      "sha256": "2d08db1d4988a88fa3628fbafa467a4e03c7f11c5bc2297db15dfdd7aaf30668"
     },
     {
       "path": "assets/fonts/README.md",
@@ -80,13 +82,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 3964,
-      "sha256": "6c061ea3f35851dc3bcf324316d1cb9859e8d3c1780bb94c83d5709edba3dcf4"
+      "bytes": 4346,
+      "sha256": "9d0d0622af9febe5d965b3107163d63ade211c5b7d5440f7d1781f23e85f5b66"
     },
     {
       "path": "CHECKLIST.md",
       "bytes": 4626,
-      "sha256": "65a5301d47d7c26d038dbd532ff2a26da4cba94412cfc5f08365416682515298"
+      "sha256": "cba02e9bd6224d4dd4ccf39973ff74f34d8bb3b13b735f191752e1d9c824215d"
     },
     {
       "path": "DEPENDENCIES.md",
@@ -186,17 +188,22 @@
     {
       "path": "INPUT_SOURCES.md",
       "bytes": 10159,
-      "sha256": "16ab19c0e43da9751862d33141cd526a955d5b7eb9bfd7bc966b4ff54cb9a545"
+      "sha256": "9173789b3a88d57494bc6ebddf1df4ad0adee88478b1e69fd68ed424d6557ec7"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1069,
+      "sha256": "c169b1f58c7692c507df0ef2346df9b3303c64e92c4596b2b7bc5c0ca5025af6"
     },
     {
       "path": "README.md",
-      "bytes": 10649,
-      "sha256": "4faadbae58eecc6372d099077663f8ab1620a9ad1bb665cee0a063cc5a6977f3"
+      "bytes": 11218,
+      "sha256": "5492f5cf6cbff129e9b706481553421ab407509588423de55d6ab0ee02399cb0"
     },
     {
       "path": "STILL_VIDEO.md",
       "bytes": 5430,
-      "sha256": "193f4f711da957f1ec6e1f75d33b1bcaeab000aca52fe33e491794ab0e4e6e16"
+      "sha256": "87c488ba6679d7620f7e492f54624a7281edaacb0b40f048ab227fbde95b200b"
     },
     {
       "path": "subtitle_style.json",
@@ -270,13 +277,13 @@
     },
     {
       "path": "VALIDATION.md",
-      "bytes": 5496,
-      "sha256": "70abf8c6241355845046f431205dcc0790bf62b2219fbc018b3f7176c76debe8"
+      "bytes": 5853,
+      "sha256": "3643cb8879d0bcb79dc5860eb8630e34bff42ec47f2d9405345f83c8c8d71709"
     },
     {
       "path": "workflow.json",
-      "bytes": 10010,
-      "sha256": "b570687da85d3c545428f6832325643feecb1d69ac5537df7d88cd1aec6c1b42"
+      "bytes": 10059,
+      "sha256": "213e0237fa5ef92faf4e73f2e0fc32229a9b932e3063fb71c103cf42a6f9dd9d"
     }
   ]
 }

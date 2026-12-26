@@ -1,7 +1,13 @@
-# 自检记录（v1.2.0）
+# 自检记录（v1.2.1）
 
 日期：2026-12-26  
 环境：Windows，Python 3.9.1，yt-dlp 2026.12.12，ffmpeg/ffprobe 8.1.2 essentials，fontTools 4.58.1。
+
+## v1.2.1 许可补丁
+
+- 仅新增根目录 MIT `LICENSE`、README License 说明、`workflow.json`/`MANIFEST.json` 的许可证
+  元数据与发布包；Python 工具和命令行行为未改动，沿用 v1.2.0 的实测结果。
+- 发布包重新计算 SHA-256；`LICENSE` 纳入 MANIFEST。无外部工具、字体二进制、Cookie 或真实媒体。
 
 ## v1.2 新增：整夹 / 字幕-only / HEVC 直通
 

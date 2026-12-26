@@ -1,4 +1,4 @@
-# Agent Runbook — Bilibili / nicoch / YouTube / 本地 ASMR → 中日双语字幕（v1.2.0）
+# Agent Runbook — Bilibili / nicoch / YouTube / 本地 ASMR → 中日双语字幕（v1.2.1）
 
 本文件是另一个 Agent 的操作入口，以 Bilibili 的具体格式命令为基准。其它来源（nicoch /
 YouTube / 本地文件）如何取得音频见 [INPUT_SOURCES.md](INPUT_SOURCES.md)；给定图片的
@@ -139,7 +139,7 @@ python -X utf8 "$Pkg\tools\bilibili_favorites.py" `
 在 PowerShell 中把路径改成实际安装位置（路径都**不是**写死的；仅示例）：
 
 ```powershell
-$Pkg        = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
+$Pkg        = 'C:\handoff\asmr_bilingual_workflow_v1.2.1'
 $Work       = 'C:\ASMR-Work'
 $YtDlp      = 'C:\Tools\yt-dlp\yt-dlp.exe'
 $FFmpegDir  = 'C:\Tools\ffmpeg\bin'

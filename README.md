@@ -1,7 +1,10 @@
-# ASMR 双语软字幕工作流 · Agent 交接包 v1.2.0
+# ASMR 双语软字幕工作流 · Agent 交接包 v1.2.1
 
 更新：2026-12-26  
 适用对象：接手 ASMR/日语音频视频的另一个 Agent 或操作者。
+
+> v1.2.1 是许可补丁版：新增根目录 [MIT License](LICENSE)，并在 README、`workflow.json`、
+> `MANIFEST.json` 标注；功能与 v1.2.0 相同。
 
 给定来源（Bilibili 单视频 / **整个 Bilibili 收藏夹** / nicoch / YouTube / 本地文件）的音频或视频，工作流可完成：
 日语转写 → 简体中文翻译 → 中日双语字幕 → 校验与报告。成片/交付有三种形态：
@@ -59,7 +62,7 @@
 ## 目录结构
 
 ```text
-asmr_bilingual_workflow_v1.2.0/
+asmr_bilingual_workflow_v1.2.1/
 ├─ README.md                 本文件
 ├─ AGENT_RUNBOOK.md          逐步执行手册（主入口，Bilibili 命令为基准）
 ├─ INPUT_SOURCES.md          nicoch / YouTube / 本地 / Bilibili 输入适配
@@ -70,6 +73,7 @@ asmr_bilingual_workflow_v1.2.0/
 ├─ VALIDATION.md             自检与回归记录
 ├─ workflow.json             机器可读阶段/默认策略/输出清单
 ├─ MANIFEST.json             文件清单与 SHA-256
+├─ LICENSE                   MIT License
 ├─ subtitle_style.json       4 个样式预设 + active + 相对字体路径
 ├─ tools/
 │  ├─ build_subtitles.py     翻译 TSV + ASR segments → SRT/VTT/ASS
@@ -91,7 +95,7 @@ asmr_bilingual_workflow_v1.2.0/
 ## 最小冒烟测试（不需要外部工具）
 
 ```powershell
-Set-Location 'C:\path\to\asmr_bilingual_workflow_v1.2.0'
+Set-Location 'C:\path\to\asmr_bilingual_workflow_v1.2.1'
 python -X utf8 .\tools\build_subtitles.py `
   --video-id sample `
   --segments .\examples\sample_segments.json `
@@ -153,3 +157,11 @@ python -X utf8 .\tools\bilibili_favorites.py --url '<favorites URL>' `
 包内只有文本、脚本、配置、合成样例和一张合成封面；**不包含** yt-dlp、ffmpeg/ffprobe、
 ChickenRice 与模型、字体二进制、Cookie、实际音视频或实际字幕。Cookie 是凭证：
 不要放入交付包、日志或报告。只处理用户有权访问/备份的内容；不绕过 DRM、付费墙或访问控制。
+
+## License
+
+本项目中的脚本、文档和合成示例采用 [MIT License](LICENSE)。
+
+仓库不分发第三方工具、模型、字体、Cookie 或真实音视频素材；这些内容及其使用受各自的上游
+许可证和平台条款约束。MIT License 不授予任何第三方视频、音频、转写稿、翻译稿、字体或
+商标的使用权。

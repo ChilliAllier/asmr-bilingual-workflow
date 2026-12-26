@@ -31,7 +31,7 @@ v1.1.0 新增；v1.2.0 增加优先于它的 **`--subtitle-only`（只输出字�
 ```powershell
 $Image = 'D:\media\my_cover.png'       # 用户给定的图片
 $AudioForAsr = $FlacInput              # 有 FLAC 用它；否则 $AacInput / 本地音轨
-$Pkg = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
+$Pkg = 'C:\handoff\asmr_bilingual_workflow_v1.2.1'
 
 & python -X utf8 "$Pkg\tools\render_still_video.py" `
   --image $Image `
