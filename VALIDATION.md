@@ -1,7 +1,37 @@
-# 自检记录（v1.1.0 打包前已执行）
+# 自检记录（v1.2.0）
 
-日期：2026-12-24  
-环境：Windows，Python 3.9.1，ffmpeg/ffprobe 8.1.2 essentials，fontTools 4.58.1。
+日期：2026-12-26  
+环境：Windows，Python 3.9.1，yt-dlp 2026.12.12，ffmpeg/ffprobe 8.1.2 essentials，fontTools 4.58.1。
+
+## v1.2 新增：整夹 / 字幕-only / HEVC 直通
+
+- `bilibili_favorites.py --list-only`：用本机已登录 B站 cookie 对一个小型测试收藏夹（2 条）
+  实测，`FAVORITES_INVENTORY_OK count=2 selected=2 duplicates=0`，退出 0；
+  `favorites_inventory.json` 写出 schema/kind/source_url/entries。未下载任何媒体。
+- `bilibili_favorites.py --subtitle-only --limit 1`：实测一条约 212 秒的收藏视频，
+  退出 0，`BILIBILI_PREPARE_DONE mode=subtitles-only prepared=1 failed=0`；
+  `input/BV.../` 仅有 5,261,596 字节的 `.m4a`，没有视频文件；manifest
+  `mode=subtitles-only`、`deliverables=subtitle-files-only`、`jobs[0].video={}`、`failures=[]`。
+- `bilibili_favorites.py --mode original --limit 1`：同一测试视频，退出 0，prepared=1，
+  `video.format_id=30064`、HEVC 候选未被选为默认、输出 18,298,942 字节的
+  `BV1bW411B7qn.720p30.avc.mp4` + 5,261,596 字节 AAC `.m4a`；没有重编码。
+- `bilibili_favorites.py --mode still --image examples/sample_cover.png --limit 1`：
+  退出 0，prepared=1；manifest 记录 image 路径，`video={}`，input 只有 5,261,596 字节 AAC。
+- 多 P 清单：`bilibili_favorites.py --list-only --parts all --url
+  https://www.bilibili.com/video/BV1PW421c7SB` → `SOURCE_INVENTORY_OK entries=2`，
+  prefix 为 `BV1PW421c7SB_p1` / `BV1PW421c7SB_p2`。
+- 纯逻辑单测（导入脚本模块）：重复 BV 去重/`--limit`、从模拟 formats 中选最高 H.264 而排除
+  HEVC 候选、FLAC 30251 优先于 AAC 30280、video label 归一化为 `1080p60` →
+  `V12_UNIT_TESTS_PASS`。真实测试条目是 AAC-only，FLAC 分支由该单测覆盖选择逻辑。
+- `verify_subtitle_only.py`：把既有真实字幕（local_20200309_asmr）只复制字幕/stats/report
+  到一个无媒体的 final 目录 → `SUMMARY: 11 passed, 0 failed, 0 warnings` /
+  `SUBTITLE_ONLY_VERIFY_PASS`，退出 0；向同一目录放入一个假 `bad_media.mp4` 后重新运行 →
+  `SUBTITLE_ONLY_VERIFY_FAIL`，退出 1（验证“final 不能有媒体”的反向用例）。
+- HEVC 直通（v1.2 纳入）：真实本地 `local_20240116_makoto` 源为 HEVC Main / 1280×720 /
+  `hvc1`；`mux_softsub.py` + `verify_delivery.py` 通过，`VERIFY_PASS`，
+  34 passed / 0 failed / 0 warnings，MP4 仍为 HEVC `hvc1`，未转码。
+- 整夹工具只准备源并写 manifest，不调用 ASR/翻译/渲染；如名单巨大，用户可按条或按 `--limit`
+  分批。失败条目记录为 failures 并返回非 0；没有绕过平台权限。
 
 ## v1.1 新增：静态图渲染 / 纯音频 / 多来源适配
 

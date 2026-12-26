@@ -1,8 +1,8 @@
 {
-  "schema": "asmr-bilingual-workflow-package/1.1",
+  "schema": "asmr-bilingual-workflow-package/1.2",
   "name": "asmr_bilingual_workflow",
-  "version": "1.1.0",
-  "created": "2026-12-24",
+  "version": "1.2.0",
+  "created": "2026-12-26",
   "locale": "zh-CN",
   "entrypoint": "AGENT_RUNBOOK.md",
   "readme": "README.md",
@@ -21,80 +21,52 @@
     "actual transcripts/translations"
   ],
   "defaults": {
-    "scope": "only requested part; multi-P or playlist unspecified -> P1/one item only and tell the user",
-    "media_mode": "image given -> still image + burned ASS + audio (no original video); audio-only without image -> audio+subtitles; original footage softsub only on request",
-    "subtitles": "zh-CN on top + raw ja ASR below; also zh-only and ja-only tracks",
-    "style_preset": "01_soft_round_strawberry",
-    "audio": "prefer platform lossless (Bilibili 30251 FLAC) else bestaudio; original softsub MKV copies audio; still MP4 AAC; optional still MKV copy audio (FLAC/Opus)",
-    "video_softsub": "highest available H.264 compatible video-only format; no re-encoding",
+    "scope": "Only the user-requested part; for multi-P videos with no part specified: P1 only and state that other parts were not processed. A Bilibili favorites URL is an explicit request for ALL entries in that folder; multi-P videos inside it still default to P1 only unless --parts all.",
+    "media_mode": "--subtitle-only (alias --mode subtitles-only) has highest priority: audio-only acquisition, no video-track download, no still render, no mux; deliver subtitle files only. Else if the user supplied an image: still-image video with burned ASS + audio. Else audio-only without image: deliver audio+subtitles and state no video; original-footage softsub only on request.",
+    "subtitle_language": [
+      "zh-CN",
+      "ja"
+    ],
+    "style_config": "subtitle_style.json",
+    "active_preset": "01_soft_round_strawberry",
+    "audio_policy": "Prefer source best audio; Bilibili 30251 FLAC first, else 30280 AAC (Bilibili) or yt-dlp bestaudio/best (other sources). Original softsub MKV copies audio; still-video MP4 defaults AAC; optional still MKV copies FLAC/Opus.",
+    "video_policy_softsub": "Highest available H.264 resolution/fps/bitrate video-only format; no re-encoding.",
     "still_video": {
       "size": "1920x1080",
       "fps": 15,
+      "codec": "libx264 yuv420p",
       "crf": 18,
       "x264_preset": "medium",
-      "fit": "cover",
-      "audio": "AAC 192k",
-      "optional_lossless": "mkv --audio-codec copy"
+      "fit_default": "cover",
+      "audio_default": "aac 192k",
+      "optional_lossless": "mkv with --audio-codec copy (e.g. FLAC source)"
     },
-    "sources": [
-      "Bilibili",
-      "nicoch (Niconico Channel / Channel Plus)",
-      "YouTube",
-      "local file"
-    ]
+    "mov_text_note": "Original-footage MP4 cannot store ASS styling/embedded fonts; use MKV for styled softsubs or use still-video burn-in."
   },
-  "file_count": 41,
-  "total_bytes": 784399,
+  "delivery_modes": {
+    "subtitle-only": {
+      "flag": "--subtitle-only",
+      "alias": "--mode subtitles-only",
+      "priority": "highest; overrides image/still/original modes",
+      "acquisition": "audio for ASR only; no video track download",
+      "do_not_run": [
+        "tools/render_still_video.py",
+        "tools/mux_softsub.py",
+        "tools/verify_still_video.py",
+        "tools/verify_delivery.py"
+      ],
+      "final_dir": "subtitle files + stats.json + report.md only; optional QA PNG; no audio or video media",
+      "validator": "tools/verify_subtitle_only.py",
+      "success": "SUBTITLE_ONLY_VERIFY_PASS"
+    }
+  },
+  "file_count": 43,
+  "total_bytes": 837468,
   "files": [
     {
       "path": "AGENT_RUNBOOK.md",
-      "bytes": 19173,
-      "sha256": "222a12459d42b4c3b42ee66bdb61d7f4ceae5b55db9b7020cb30ca1b07c65850"
-    },
-    {
-      "path": "CHANGELOG.md",
-      "bytes": 2410,
-      "sha256": "0bc7a3f649330fb9b739a60c118629059cdefb5b29011050e36e202d2302ced9"
-    },
-    {
-      "path": "CHECKLIST.md",
-      "bytes": 3534,
-      "sha256": "6f9ba10a708f2085df1079a25261a340e8632f81fe80c7a57aec5faba84e74d6"
-    },
-    {
-      "path": "DEPENDENCIES.md",
-      "bytes": 6335,
-      "sha256": "c0964c3415d67684d0df0650603c167f87aa72d4abe62253e1a2a1d810ef8cd1"
-    },
-    {
-      "path": "INPUT_SOURCES.md",
-      "bytes": 7804,
-      "sha256": "ade1cc5ce423a1b535e9a370697a055924dfff56171800e818d22d5a37e266a6"
-    },
-    {
-      "path": "README.md",
-      "bytes": 7299,
-      "sha256": "7cd1544c0f9a0138fc4359d962283719be749bf4131b1ac2b812918340f0bd01"
-    },
-    {
-      "path": "STILL_VIDEO.md",
-      "bytes": 5246,
-      "sha256": "bc9aade381258e5c10778fe49df555475d99aeab239f1d0bd6ec0ed4781cd7b5"
-    },
-    {
-      "path": "VALIDATION.md",
-      "bytes": 2942,
-      "sha256": "b4ee0a41218739ffc07cb84a1b1ba5f9c67cb557ac517d35dc6082305973c5f9"
-    },
-    {
-      "path": "subtitle_style.json",
-      "bytes": 2826,
-      "sha256": "743721dd765b308ad541c3fee8682ae625132faf4d9c91884abcdce13d214c12"
-    },
-    {
-      "path": "workflow.json",
-      "bytes": 6273,
-      "sha256": "6aa032daa7358a3d8a3696ecff536beeb5ca16cb4def2c309608b70d425dc31f"
+      "bytes": 26770,
+      "sha256": "78bd96441ff4ebdad1c8614e97fd259ebba27f7fe9866018b5eb1b010da277f2"
     },
     {
       "path": "assets/fonts/README.md",
@@ -107,44 +79,19 @@
       "sha256": "0d63f9cc1730bfdef6d03aaa8fea00d67766608a2a19eb399fb8be2ff6ed1cdb"
     },
     {
-      "path": "examples/README.md",
-      "bytes": 1896,
-      "sha256": "ffe04164d56c2bd2fbdbd8453c96797fd75acb4126744e99af4396e32df7d4f9"
+      "path": "CHANGELOG.md",
+      "bytes": 3964,
+      "sha256": "6c061ea3f35851dc3bcf324316d1cb9859e8d3c1780bb94c83d5709edba3dcf4"
     },
     {
-      "path": "examples/sample.ja.srt",
-      "bytes": 256,
-      "sha256": "a8f9f10c87511bd881f29bdc95f06af7b8b953141228d0ecd08c26f1f9ef417e"
+      "path": "CHECKLIST.md",
+      "bytes": 4626,
+      "sha256": "65a5301d47d7c26d038dbd532ff2a26da4cba94412cfc5f08365416682515298"
     },
     {
-      "path": "examples/sample.vtt",
-      "bytes": 256,
-      "sha256": "820d7e60f09c4ad56ff842700eaf8d03f66f09317a7c1da1fd2f4b11344a451a"
-    },
-    {
-      "path": "examples/sample_audio.flac",
-      "bytes": 178814,
-      "sha256": "66889b56f24c4ce1aaa49e969547bdb79ee8acf802a1a7a4e0c9c211b05eea7d"
-    },
-    {
-      "path": "examples/sample_audio.m4a",
-      "bytes": 159794,
-      "sha256": "9425e699656860a438c96fa1cfd333011f0279734df030f0652d909a501def60"
-    },
-    {
-      "path": "examples/sample_cover.png",
-      "bytes": 133989,
-      "sha256": "608c804d6f456f5fcab89d701597d1efc52281ae42d413d84580f5ea3af21796"
-    },
-    {
-      "path": "examples/sample_segments.json",
-      "bytes": 394,
-      "sha256": "58af48e03da7fd8f5703164a1b0b55f303407290006f9ccf4a16f99bfa8630a7"
-    },
-    {
-      "path": "examples/sample_translations.tsv",
-      "bytes": 74,
-      "sha256": "0bc640aae0bd40f16ab8d741ab98067d69bbb11cbe555fbed83ce2138c9a6c5f"
+      "path": "DEPENDENCIES.md",
+      "bytes": 6549,
+      "sha256": "b06240531fbc4ab29969218acaac459c6720161ff7c317a4826b5fe530750d5e"
     },
     {
       "path": "examples/expected/README.md",
@@ -197,9 +144,69 @@
       "sha256": "1e2d9511338b65377a56df09a357173fc8b15a7db30c6b4963519fa659b5bada"
     },
     {
+      "path": "examples/README.md",
+      "bytes": 1896,
+      "sha256": "ffe04164d56c2bd2fbdbd8453c96797fd75acb4126744e99af4396e32df7d4f9"
+    },
+    {
+      "path": "examples/sample.ja.srt",
+      "bytes": 256,
+      "sha256": "a8f9f10c87511bd881f29bdc95f06af7b8b953141228d0ecd08c26f1f9ef417e"
+    },
+    {
+      "path": "examples/sample.vtt",
+      "bytes": 256,
+      "sha256": "820d7e60f09c4ad56ff842700eaf8d03f66f09317a7c1da1fd2f4b11344a451a"
+    },
+    {
+      "path": "examples/sample_audio.flac",
+      "bytes": 178814,
+      "sha256": "66889b56f24c4ce1aaa49e969547bdb79ee8acf802a1a7a4e0c9c211b05eea7d"
+    },
+    {
+      "path": "examples/sample_audio.m4a",
+      "bytes": 159794,
+      "sha256": "9425e699656860a438c96fa1cfd333011f0279734df030f0652d909a501def60"
+    },
+    {
+      "path": "examples/sample_cover.png",
+      "bytes": 133989,
+      "sha256": "608c804d6f456f5fcab89d701597d1efc52281ae42d413d84580f5ea3af21796"
+    },
+    {
+      "path": "examples/sample_segments.json",
+      "bytes": 394,
+      "sha256": "58af48e03da7fd8f5703164a1b0b55f303407290006f9ccf4a16f99bfa8630a7"
+    },
+    {
+      "path": "examples/sample_translations.tsv",
+      "bytes": 74,
+      "sha256": "0bc640aae0bd40f16ab8d741ab98067d69bbb11cbe555fbed83ce2138c9a6c5f"
+    },
+    {
+      "path": "INPUT_SOURCES.md",
+      "bytes": 10159,
+      "sha256": "16ab19c0e43da9751862d33141cd526a955d5b7eb9bfd7bc966b4ff54cb9a545"
+    },
+    {
+      "path": "README.md",
+      "bytes": 10649,
+      "sha256": "4faadbae58eecc6372d099077663f8ab1620a9ad1bb665cee0a063cc5a6977f3"
+    },
+    {
+      "path": "STILL_VIDEO.md",
+      "bytes": 5430,
+      "sha256": "193f4f711da957f1ec6e1f75d33b1bcaeab000aca52fe33e491794ab0e4e6e16"
+    },
+    {
+      "path": "subtitle_style.json",
+      "bytes": 2826,
+      "sha256": "743721dd765b308ad541c3fee8682ae625132faf4d9c91884abcdce13d214c12"
+    },
+    {
       "path": "templates/report_template.md",
-      "bytes": 3516,
-      "sha256": "20402013f76b20de40599c2f46bf8884c8a5b417a4b0610af525a03f44e7b81d"
+      "bytes": 4150,
+      "sha256": "6129be25dae57166d01d06076a784302c1f4218c44327959e67340c1a55d0e1a"
     },
     {
       "path": "templates/translation_guide.md",
@@ -212,9 +219,9 @@
       "sha256": "2e1a262b30f2a3b852d659bc1c9e744251cab627dd466ddd5308bae15adbdee4"
     },
     {
-      "path": "tools/README.md",
-      "bytes": 1717,
-      "sha256": "c43f7c1623273129c77dbfbac4492089b848102068bf0f57ce6cb2b0e156e07c"
+      "path": "tools/bilibili_favorites.py",
+      "bytes": 25051,
+      "sha256": "1eb5fbac71d238bdb3b098d3d813453946215fa617c8a7a26ac461496cfd21b6"
     },
     {
       "path": "tools/build_subtitles.py",
@@ -228,8 +235,13 @@
     },
     {
       "path": "tools/mux_softsub.py",
-      "bytes": 12348,
-      "sha256": "a977ef0fcbe42cd4c8ebb651ab39912b323db594f1299fff66fc4bdba41a0797"
+      "bytes": 12552,
+      "sha256": "109e950f316d22e002166347871ff307ee629f7671e5081930987b500ae298ad"
+    },
+    {
+      "path": "tools/README.md",
+      "bytes": 2463,
+      "sha256": "2cbf1450d819fd5d266867f43ac16b4d5fc8197fceada3ef5bcbe6b827d8dafd"
     },
     {
       "path": "tools/render_still_video.py",
@@ -243,13 +255,28 @@
     },
     {
       "path": "tools/verify_delivery.py",
-      "bytes": 7207,
-      "sha256": "d1356038b404f2abfde27743c3566ab1e242a303fde5a0bc352a799001c2d6e1"
+      "bytes": 7277,
+      "sha256": "e04c4f9344eede1b5dab6ff81bfea2be6ab8d20f4360f8a9adc7f1fd83df46a2"
     },
     {
       "path": "tools/verify_still_video.py",
       "bytes": 3623,
       "sha256": "0917456aaa0d8621d46af670ee5378180926361f77e0b76726c2a16b2984b0f2"
+    },
+    {
+      "path": "tools/verify_subtitle_only.py",
+      "bytes": 3727,
+      "sha256": "c1702b34e6b41198f98815ed2ff86e0f11700ec81e576741c685de0992975e4a"
+    },
+    {
+      "path": "VALIDATION.md",
+      "bytes": 5496,
+      "sha256": "70abf8c6241355845046f431205dcc0790bf62b2219fbc018b3f7176c76debe8"
+    },
+    {
+      "path": "workflow.json",
+      "bytes": 10010,
+      "sha256": "b570687da85d3c545428f6832325643feecb1d69ac5537df7d88cd1aec6c1b42"
     }
   ]
 }

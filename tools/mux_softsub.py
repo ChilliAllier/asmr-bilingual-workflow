@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Mux Bilibili DASH video + existing audio + subtitles into soft-sub files.
+"""Mux local/DASH video + existing audio + subtitles into soft-sub files.
 
-No video/audio re-encoding: the H.264 video and selected audio source are copied bit-for-bit.
+No video/audio re-encoding: the H.264/HEVC video and selected audio source are copied bit-for-bit.
 Two containers are produced:
-  <basename>.softsub.mp4  -- H.264/AAC + mov_text subtitles (iOS native / VLC / Infuse)
-  <basename>.softsub.mkv  -- H.264/AAC or FLAC + soft subtitles (VLC / Infuse / MX / mpv)
+  <basename>.softsub.mp4  -- H.264 or HEVC / AAC + mov_text subtitles
+  <basename>.softsub.mkv  -- H.264 or HEVC / AAC or FLAC + soft subtitles
+
+The downloaded Bilibili default remains the highest compatible H.264 track. HEVC is accepted
+here for local source passthrough: the codec is copied, never transcoded.
 
 When the best Bilibili audio format is FLAC (30251), pass it as --audio (used by MKV,
 bit-for-bit lossless) and pass the platform AAC version (30280) as --audio-mp4 so the
@@ -247,8 +250,9 @@ def main():
         v = [s for s in info["streams"] if s["codec_type"] == "video"]
         a = [s for s in info["streams"] if s["codec_type"] == "audio"]
         s = [s for s in info["streams"] if s["codec_type"] == "subtitle"]
-        if not v or v[0].get("codec_name") != "h264":
+        if not v or v[0].get("codec_name") not in ("h264", "hevc"):
             raise SystemExit("unexpected video stream in %s" % path)
+        print("video codec:", v[0].get("codec_name"))
         if not a or a[0].get("codec_name") not in ("aac", "flac"):
             raise SystemExit("unexpected audio stream in %s" % path)
         print("audio codec:", a[0].get("codec_name"))

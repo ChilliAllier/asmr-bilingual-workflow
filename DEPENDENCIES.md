@@ -20,7 +20,9 @@
 
 ### 各来源的额外要求
 
-- **Bilibili**：只依赖上表必需项；画质/会员档位取决于 Cookie 账号。
+- **Bilibili**：只依赖上表必需项；画质/会员档位取决于 Cookie 账号。v1.2.0 的整夹工具
+  `tools/bilibili_favorites.py` 使用 yt-dlp 的 `BilibiliFavoritesList` 枚举和普通 Bilibili
+  extractor 取条目，只需要 Python 标准库；整夹只准备源，不新增依赖。
 - **nicoch（Niconico Channel / Channel Plus）**：yt-dlp 2026.12.12 已带 `niconico:channel` 等
   extractor；会员限定内容需要对应账号的 Niconico 登录态（`--cookies-from-browser` 或 cookie 文件）。
   无权限时停止，不要绕过。

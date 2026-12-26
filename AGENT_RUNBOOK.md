@@ -1,4 +1,4 @@
-# Agent Runbook — Bilibili / nicoch / YouTube / 本地 ASMR → 中日双语字幕
+# Agent Runbook — Bilibili / nicoch / YouTube / 本地 ASMR → 中日双语字幕（v1.2.0）
 
 本文件是另一个 Agent 的操作入口，以 Bilibili 的具体格式命令为基准。其它来源（nicoch /
 YouTube / 本地文件）如何取得音频见 [INPUT_SOURCES.md](INPUT_SOURCES.md)；给定图片的
@@ -7,8 +7,13 @@ YouTube / 本地文件）如何取得音频见 [INPUT_SOURCES.md](INPUT_SOURCES.
 
 ## 0. 任务目标与完成标准
 
-给定一个来源（Bilibili / nicoch / YouTube / 本地文件），**先选媒体形态**：
+给定一个来源（Bilibili 视频 / **整个 Bilibili 收藏夹** / nicoch / YouTube / 本地文件），**先选媒体形态**：
 
+- **只输出字幕（v1.2.0 选项，优先级最高）**：用户说只要字幕、不要下载/渲染视频时，使用
+  `--subtitle-only` / `--mode subtitles-only`。只获取 ASR 所需音轨，**不下载视频轨，不运行
+  `render_still_video.py` 或 `mux_softsub.py`**；`final/` 只放字幕文件（SRT/VTT/ASS），
+  `stats.json`、`report.md` 是审计附件；不得在 `final/` 放音频/视频。用
+  `tools/verify_subtitle_only.py` 校验。即使同时给了图片，也以 `--subtitle-only` 为准。
 - **用户给了一张背景图 → 优先静态图+字幕**：只需音频；用 `render_still_video.py`
   产出 `*.still.mp4`（H.264/AAC，烧录 ASS），有 FLAC 时可另出 `*.still.mkv`（FLAC copy）。
   **不需要下载原视频画面，也不需要 mux_softsub.py。** 详见 STILL_VIDEO.md。
@@ -31,14 +36,23 @@ YouTube / 本地文件）如何取得音频见 [INPUT_SOURCES.md](INPUT_SOURCES.
   `*.softsub.mp4`（H.264 + AAC + 3 条 `mov_text`）、`*.softsub.probe.json`。校验用
   `verify_delivery.py`。
 
-**完成标准**：`check_font_coverage.py` 0 缺字；静态图模式 `STILL_VERIFY_PASS`，或原画面
-softsub 模式 `VERIFY_PASS`；成品必须经过抽帧/轨道检查；报告记录实际版本、耗时、源格式、
-媒体形态和注意事项。
+**完成标准**：`check_font_coverage.py` 0 缺字；字幕-only 模式 `SUBTITLE_ONLY_VERIFY_PASS`
+且 final 内没有音视频；静态图模式 `STILL_VERIFY_PASS`；或原画面 softsub 模式
+`VERIFY_PASS`。成品必须经过抽帧/轨道/条数检查；报告记录实际版本、耗时、源格式、媒体形态、
+源准备 manifest（整夹批量时）和注意事项。
 
 ## 1. 操作边界（先读）
 
 - **分 P 默认真实规则**：多 P 视频如果用户指明只做某 P，就只下载/转写/封装那 P；没指明时
   先只做 **P1** 并在回复中说明“只做了 P1，其他 P 未处理”。不要擅自批量做全部分 P。
+- **整个 Bilibili 收藏夹（v1.2.0）**：用户给出收藏夹 URL 即明确授权把**整个收藏夹的全部条目**
+  当成原视频来源批量准备；不再只取第一条。使用 `tools/bilibili_favorites.py` 枚举全部条目
+  （`--list-only` 可只出清单），用 cookie 访问该账号本来能看的私有收藏夹；不可见/失效项记录为
+  failure，不绕过权限。夹内每个多 P 视频仍默认只做 P1，只有显式 `--parts all` 才做该视频全部分 P。
+  同一收藏夹内重复 BV 只处理一次；`--limit` 只用于小规模预演/部分处理，默认不传（整夹全量）。
+- **HEVC 本地直通**：Bilibili 下载默认仍选最高兼容 H.264；但本地给定 HEVC（如 `hvc1`）视频时，
+  不要擅自转成 H.264，`mux_softsub.py` / `verify_delivery.py` 可接受 H.264 或 HEVC 视频流复制，
+  并在报告说明实际 codec/tag、提示仅 H.264 设备需要另行转码。
 - 用户指定分 P 时，所有 yt-dlp 命令加 `--no-playlist`，URL 加 `?p=N`。
 - 原始 ASR（`ja-raw`）只记录模型识别结果，不把错字“修正”进原始轨；中文译名统一写在译文里。
   用户确认的译名优先（例如 `かりん → 花凛`）。
@@ -48,13 +62,84 @@ softsub 模式 `VERIFY_PASS`；成品必须经过抽帧/轨道检查；报告记
 - 用户给图时默认不再下载原视频画面（只取音轨）；纯音频无图时不要把黑屏/占位图当作用户的图。
 - 只下载/处理用户有权访问或备份的内容，不绕过付费墙、DRM 或账号权限；不要公开分发付费内容。
 - 不编造转写。严重乱码的句段可译为 `（听不清）` 并在报告说明。
+- 字幕-only 模式只跳“视频媒体”；ASR 仍必须跑 ChickenRice 并逐段翻译，不能凭标题生成字幕。
+
+### 1.1 只输出字幕（`--subtitle-only` / `--mode subtitles-only`）
+
+这是所有来源通用的交付选项，优先级高于“给图片→静态图”和“无图→原画面”。语义是：
+**只为 ASR 下载/取得音轨；不下载视频轨，不运行 `render_still_video.py`，不运行 `mux_softsub.py`。**
+`final/` 只交付 `*.bilingual.ass/.srt/.vtt`、`*.zh-CN.srt/.vtt`、`*.ja-raw.srt/.vtt`、`stats.json`、
+`report.md`（可选 QA PNG）；**不得有 mp4/mkv 等任何音视频媒体**。音轨留在 input，不放进 final。
+
+```powershell
+# Bilibili 单视频（或下面的收藏夹）用新工具：只下载音频
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" `
+  --url $PartUrl --work-root $Work --subtitle-only `
+  --cookies $Cookies --yt-dlp $YtDlp --ffmpeg-dir $FFmpegDir
+# → 看 manifest.json 的 job["audio"]["primary"]，从第 5 节 ChickenRice 继续
+```
+
+其他来源或手动 yt-dlp 时：只执行音轨获取，不执行原视频轨下载；跳过 7.5、8、9 节。完成第 7 节
+字幕构建和第 10 节 `FONT_COVERAGE_PASS` 后运行：
+
+```powershell
+python -X utf8 "$Pkg\tools\verify_subtitle_only.py" --final-dir $FinalDir --basename $Prefix
+# 期望：SUBTITLE_ONLY_VERIFY_PASS（final 内没有音频/视频媒体）
+```
+
+### 1.2 整个 Bilibili 收藏夹（v1.2.0）
+
+工具：`tools/bilibili_favorites.py`（只需要 Python 标准库 + yt-dlp）。它只负责**准备源**和写
+manifest，不替 Agent 转写/翻译/渲染。建议给整夹单独一个工作根：
+
+```powershell
+$FavWork = Join-Path $Work 'favorites\fav_<fid>'
+
+# 只枚举清单（不下载）；清单写到 $FavWork\favorites_inventory.json
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" `
+  --url 'https://space.bilibili.com/<mid>/favlist?fid=<fid>&ftype=create' `
+  --work-root $FavWork --list-only --cookies $Cookies --yt-dlp $YtDlp
+
+# 整个收藏夹作为原视频（视频轨最高 H.264 + FLAC 优先/AAC；不重编码）
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" `
+  --url 'https://space.bilibili.com/<mid>/favlist?fid=<fid>&ftype=create' `
+  --work-root $FavWork --mode original `
+  --cookies $Cookies --yt-dlp $YtDlp --ffmpeg-dir $FFmpegDir
+
+# 或只输出字幕：仅音轨，不下载视频轨、不渲染、不封装
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" `
+  --url 'https://space.bilibili.com/<mid>/favlist?fid=<fid>&ftype=create' `
+  --work-root $FavWork --subtitle-only `
+  --cookies $Cookies --yt-dlp $YtDlp --ffmpeg-dir $FFmpegDir
+```
+
+- 收藏夹 URL 即授权**全部条目**（包括私有收藏夹中当前 cookie 账号本来可访问的条目）；
+  仅给普通视频 URL 时必须按原来的“未指定分 P 只做 P1”规则。旧 `medialist/detail/ml<id>` URL
+  也可用。`--parts all` 才处理夹内多 P 视频的全部分 P；默认 `first` 只做 P1。
+- `--limit N` 只用于预演/局部测试（默认 0=整个收藏夹）。`--list-only` 不下载，也不会生成 jobs。
+  同一收藏夹的重复 BV 去重；权限不足/已失效条目记录到 `manifest.json` 的 `failures`，进程返回非 0。
+- `manifest.json` 每个 job 含 `prefix`、`video_id`、`part`、`parts_total`、`title`、`duration_s`、
+  `source_url`、`input_dir`、`output_dir`、`status`、`audio.primary`；`original` 模式还有
+  `video.path`、`video.format_id`、`height`、`fps`，以及 `audio.flac`（若平台提供 30251）和
+  `audio.aac`。每个 job 的副本在 `output/<prefix>/job.json`。
+- 各模式下载内容：
+  - `original`（默认）：最高兼容 H.264 视频轨 + 音频；有 FLAC 时同时保留 FLAC 与 AAC，
+    无 FLAC 时用 AAC。后续用 `video.path` 与 `audio.flac` / `audio.aac` 调 `mux_softsub.py`。
+  - `still`：只音轨；**必须给 `--image`**，manifest 记录路径，后续用 `render_still_video.py`。
+  - `subtitles-only`（或 `--subtitle-only`）：只音轨；不下载视频轨、不渲染、不封装；
+    只按 1.1 的 subtitle-only 交付与 QA 规则执行。
+- **下一步**：按 `manifest.json` 的 `jobs` 逐条做 ChickenRice → 翻译 → `build_subtitles.py`；
+  可按 `output/<prefix>/job.json`、`NEXT_STEPS.md` 检查路径。每处理完一条把进展/报告写回。
+  整夹工具本身不自动调用 ASR、翻译或渲染，避免越权/无人确认的批量渲染。
+- Cookie 只作为 yt-dlp 参数文件使用，绝不写入 manifest/report；下载文件只在 `input/<prefix>/`，
+  不要把 Cookie 或 yt-dlp 缓存打进发布包。
 
 ## 2. 一次性环境设置
 
 在 PowerShell 中把路径改成实际安装位置（路径都**不是**写死的；仅示例）：
 
 ```powershell
-$Pkg        = 'C:\handoff\asmr_bilingual_workflow_v1.1.0'
+$Pkg        = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
 $Work       = 'C:\ASMR-Work'
 $YtDlp      = 'C:\Tools\yt-dlp\yt-dlp.exe'
 $FFmpegDir  = 'C:\Tools\ffmpeg\bin'
@@ -210,6 +295,7 @@ $Translations = Join-Path $OutDir 'zh_translations.tsv'
 
 ## 7.5 给定图片时的默认产物：静态图 + 烧录字幕
 
+若任务指定 `--subtitle-only`，**跳过本节**（即使给了图片也只交字幕）。
 如果用户给了一张背景图（`$Image`），或任务本身是“纯音频+图片”，**不要下载原视频画面，
 也不要走第 8–9 步的 mux_softsub**。直接用本包新增脚本生成“图片 + 烧录双语字幕 + 音频”的
 静态视频（详细参数/纯音频规则见 [STILL_VIDEO.md](STILL_VIDEO.md)）：
@@ -256,6 +342,8 @@ $Image = 'D:\media\given_cover.png'        # 用户给定的图片
 
 下载后用 ffprobe 确认 codec/size/duration。DASH 视频轨只有画面没有音频，是预期行为。
 如果实际最高只有 720P/30fps，就在报告明确写“没有 1080P/60fps，按最高可用 H.264 档”。
+**本地给定 HEVC 源（v1.2.0）**：不强制转 H.264；`mux_softsub.py` / `verify_delivery.py`
+已接受 H.264 或 HEVC 流复制。验证 MP4 的 HEVC tag 应为 `hvc1`，并在报告注明仅 H.264 设备需另行转码。
 
 ## 9. 封装原画面软字幕（FLAC→MKV，AAC→MP4；自动嵌字体，仅 softsub 模式）
 
@@ -280,6 +368,7 @@ if ($FlacInput) {
 
 - `mux_softsub.py` 会从 `subtitle_style.json` 的 active 预设读取 `font_files`（相对配置目录解析）
   并将字体作为 TTF 附件嵌入 MKV；`--font-file` 仍可追加。
+- v1.2.0 起脚本接受本地 HEVC `hvc1` 直通（不转码）；下载得到的 Bilibili 默认仍优先选 H.264。
 - MKV 音频 = `--audio`（FLAC 优先）；MP4 音频 = `--audio-mp4`（平台 AAC）。两者均 `-c:a copy`。
 - 若没有 FLAC，必须走 else 分支（同一个 AAC 用于 MP4/MKV）。
 - 封装脚本会先自检并写出 `*.softsub.probe.json`；失败时检查字体路径、ffmpeg、音频参数。
@@ -332,6 +421,20 @@ $PreviewTime = 1.5   # 换成 *.bilingual.srt 第一条 cue 的中间时间
 - 若同时交付原画面 MP4/MKV，用其中的 `*.softsub.mkv`（或任一软字幕视频）取一帧作
   `ass_preview.png`；也可用 ffmpeg 的 `ass` 滤镜 + 背景色源渲染，但不要伪造预览。
 - 若换了预设或改了译文，必须重新 build → 重新 mux（或重新 render still）→ 再 verify。
+
+### 10C. 字幕-only 成品（`--subtitle-only` / `--mode subtitles-only`）
+
+```powershell
+python -X utf8 "$Pkg\tools\verify_subtitle_only.py" --final-dir $FinalDir --basename $Prefix
+# 必须是 SUBTITLE_ONLY_VERIFY_PASS
+```
+
+- 它核对 7 个字幕文件（双语/单语/日文 SRT+VTT 以及双语 ASS）的条数、`stats.json` 一致性，
+  并强制 `final/` 内**没有任何音频/视频文件**（`.mp4`、`.mkv`、`.m4a`、`.mp3` 等）。
+- `report.md` 必须写明“字幕-only 模式；未下载视频轨、未渲染/封装视频；音轨仅用于 ASR，仍在
+  input”。可把 QA 抽帧 PNG 放 `qa/`；不要为了预览而交付任何视频。
+- 不能运行 `render_still_video.py` / `mux_softsub.py` / `verify_still_video.py` /
+  `verify_delivery.py` 作为本模式的必需步骤；仍要执行 `check_font_coverage.py`。
 
 把结果写入 `$FinalDir\report.md`（模板：[templates/report_template.md](templates/report_template.md)）。
 报告至少包含：**来源（Bilibili/nicoch/YouTube/本地）与媒体模式（still/softsub/audio-only）**、

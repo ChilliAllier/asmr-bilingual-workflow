@@ -1,7 +1,7 @@
 {
-  "schema": "asmr-bilingual-workflow/1.1",
+  "schema": "asmr-bilingual-workflow/1.2",
   "name": "asmr-bilingual-softsub-workflow",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "language": "zh-CN",
   "entrypoint": "AGENT_RUNBOOK.md",
   "quickstart": "README.md",
@@ -10,15 +10,29 @@
   "dependencies": "DEPENDENCIES.md",
   "validation": "VALIDATION.md",
   "inputs": {
-    "required": ["source"],
-    "optional": ["image", "part", "style_preset", "name_glossary", "cookies", "out_prefix"],
+    "required": [
+      "source"
+    ],
+    "optional": [
+      "image",
+      "part",
+      "style_preset",
+      "name_glossary",
+      "cookies",
+      "out_prefix",
+      "delivery_mode",
+      "favorites_url",
+      "favorites_parts",
+      "favorites_limit"
+    ],
     "source_examples": [
       "https://www.bilibili.com/video/BV...",
       "https://ch.nicovideo.jp/<channel>/video",
       "https://nicochannel.jp/...",
       "https://www.nicovideo.jp/watch/sm...",
       "https://www.youtube.com/watch?v=...",
-      "D:\\media\\local_audio.flac"
+      "D:\\media\\local_audio.flac",
+      "https://space.bilibili.com/<mid>/favlist?fid=<fid>&ftype=create"
     ]
   },
   "source_adapters": {
@@ -26,7 +40,20 @@
       "auth": "cookies (Netscape file or browser)",
       "audio": "30251 FLAC preferred; always keep 30280 AAC for MP4 compatibility",
       "video_softsub": "highest compatible H.264 video-only format; no re-encoding",
-      "multipart": "explicit ?p=N and --no-playlist; unspecified -> only P1 and tell the user"
+      "multipart": "explicit ?p=N and --no-playlist; unspecified -> only P1 and tell the user",
+      "favorites": {
+        "tool": "tools/bilibili_favorites.py",
+        "scope": "A favorites URL explicitly authorizes the ENTIRE folder. Deduplicate BV ids. For multi-P items inside the folder, first page only by default; --parts all for all pages.",
+        "auth": "cookies for private folders; only content the account can already access; never print or store cookie values",
+        "modes": [
+          "original",
+          "still",
+          "subtitles-only"
+        ],
+        "list_only": "--list-only writes favorites_inventory.json and downloads nothing",
+        "manifest": "manifest.json lists jobs, prefixes, audio.primary, video.path (original only), status and failures",
+        "limit": "--limit N is for preview/partial work only; omit for the whole favorites folder"
+      }
     },
     "nicoch": {
       "auth": "logged-in Niconico cookie with channel membership for restricted videos",
@@ -47,9 +74,12 @@
     }
   },
   "defaults": {
-    "scope": "Only the user-requested part; for multi-P with no part specified: P1 only and state that other parts were not processed.",
-    "media_mode": "If the user supplied an image: still-image video with burned ASS + audio; audio-only without image: deliver audio+subtitles and state no video; original-footage softsub only on request.",
-    "subtitle_language": ["zh-CN", "ja"],
+    "scope": "Only the user-requested part; for multi-P videos with no part specified: P1 only and state that other parts were not processed. A Bilibili favorites URL is an explicit request for ALL entries in that folder; multi-P videos inside it still default to P1 only unless --parts all.",
+    "media_mode": "--subtitle-only (alias --mode subtitles-only) has highest priority: audio-only acquisition, no video-track download, no still render, no mux; deliver subtitle files only. Else if the user supplied an image: still-image video with burned ASS + audio. Else audio-only without image: deliver audio+subtitles and state no video; original-footage softsub only on request.",
+    "subtitle_language": [
+      "zh-CN",
+      "ja"
+    ],
     "style_config": "subtitle_style.json",
     "active_preset": "01_soft_round_strawberry",
     "audio_policy": "Prefer source best audio; Bilibili 30251 FLAC first, else 30280 AAC (Bilibili) or yt-dlp bestaudio/best (other sources). Original softsub MKV copies audio; still-video MP4 defaults AAC; optional still MKV copies FLAC/Opus.",
@@ -67,21 +97,160 @@
     "mov_text_note": "Original-footage MP4 cannot store ASS styling/embedded fonts; use MKV for styled softsubs or use still-video burn-in."
   },
   "stages": [
-    {"id": "preflight", "description": "Check tool versions, GPU, disk, fonts, cookies access; read source/still docs.", "manual": "AGENT_RUNBOOK.md#2-一次性环境设置"},
-    {"id": "probe", "description": "Identify source type, duration, parts/playlist, formats; confirm scope.", "manual": "INPUT_SOURCES.md"},
-    {"id": "audio", "description": "Obtain best audio. Given-image mode only needs audio (skip original video).", "outputs": ["audio input"]},
-    {"id": "asr", "description": "Transcribe Japanese audio with ChickenRice; parse SRT to segments.json.", "tools": ["ChickenRice infer.exe", "tools/srt_to_segments.py"], "outputs": ["*.srt", "*.vtt", "segments.json"]},
-    {"id": "translate", "description": "Agent translates every ASR segment into Simplified Chinese; write idx<TAB>text TSV.", "manual": "templates/translation_guide.md", "outputs": ["zh_translations.tsv"]},
-    {"id": "build_subtitles", "description": "Build zh-CN, bilingual SRT/VTT/ASS and stats using the active style preset.", "tool": "tools/build_subtitles.py", "outputs": ["*.zh-CN.srt", "*.zh-CN.vtt", "*.ja-raw.srt", "*.ja-raw.vtt", "*.bilingual.srt", "*.bilingual.vtt", "*.bilingual.ass", "stats.json"]},
-    {"id": "still_video", "description": "DEFAULT when an image is given: loop provided image + audio + burned-in ASS -> still.mp4 (optional still.mkv with FLAC/Opus copy).", "tool": "tools/render_still_video.py", "when": "image supplied", "outputs": ["*.still.mp4", "*.still.mkv (optional)"]},
-    {"id": "original_video_softsub", "description": "OPTIONAL only when original footage is wanted: download H.264 video-only format and mux softsubs.", "tools": ["yt-dlp", "tools/mux_softsub.py"], "outputs": ["*.softsub.mkv", "*.softsub.mp4", "*.softsub.probe.json"]},
-    {"id": "qa", "description": "Check font coverage, verify still video OR softsub delivery, inspect preview frame, write report.", "tools": ["tools/check_font_coverage.py", "tools/verify_still_video.py", "tools/verify_delivery.py"], "success": ["FONT_COVERAGE_PASS", "STILL_VERIFY_PASS or VERIFY_PASS"], "outputs": ["report.md", "ass_preview.png"]}
+    {
+      "id": "preflight",
+      "description": "Check tool versions, GPU, disk, fonts, cookies access; read source/still docs and choose delivery mode.",
+      "manual": "AGENT_RUNBOOK.md#2-一次性环境设置"
+    },
+    {
+      "id": "probe",
+      "description": "Identify source type, duration, parts/playlist, formats; if Bilibili favorites URL, enumerate the whole folder (list-only) and confirm scope.",
+      "manual": "INPUT_SOURCES.md"
+    },
+    {
+      "id": "acquire",
+      "description": "Prepare source media according to mode. original: H.264 video + audio; still: audio only; subtitles-only: audio only and no video. For a whole Bilibili favorites folder use tools/bilibili_favorites.py (writes manifest.json).",
+      "tool": "tools/bilibili_favorites.py",
+      "when": "Bilibili URL/favorites or subtitle-only acquisition",
+      "outputs": [
+        "audio input",
+        "video input (original only)",
+        "manifest.json"
+      ]
+    },
+    {
+      "id": "asr",
+      "description": "Transcribe Japanese audio with ChickenRice; parse SRT to segments.json.",
+      "tools": [
+        "ChickenRice infer.exe",
+        "tools/srt_to_segments.py"
+      ],
+      "outputs": [
+        "*.srt",
+        "*.vtt",
+        "segments.json"
+      ]
+    },
+    {
+      "id": "translate",
+      "description": "Agent translates every ASR segment into Simplified Chinese; write idx<TAB>text TSV.",
+      "manual": "templates/translation_guide.md",
+      "outputs": [
+        "zh_translations.tsv"
+      ]
+    },
+    {
+      "id": "build_subtitles",
+      "description": "Build zh-CN, bilingual SRT/VTT/ASS and stats using the active style preset.",
+      "tool": "tools/build_subtitles.py",
+      "outputs": [
+        "*.zh-CN.srt",
+        "*.zh-CN.vtt",
+        "*.ja-raw.srt",
+        "*.ja-raw.vtt",
+        "*.bilingual.srt",
+        "*.bilingual.vtt",
+        "*.bilingual.ass",
+        "stats.json"
+      ]
+    },
+    {
+      "id": "still_video",
+      "description": "DEFAULT when an image is given and not subtitle-only: loop provided image + audio + burned-in ASS -> still.mp4 (optional still.mkv with FLAC/Opus copy).",
+      "tool": "tools/render_still_video.py",
+      "when": "image supplied and delivery mode is not subtitle-only",
+      "outputs": [
+        "*.still.mp4",
+        "*.still.mkv (optional)"
+      ]
+    },
+    {
+      "id": "original_video_softsub",
+      "description": "OPTIONAL only when original footage is wanted and not subtitle-only: download H.264 video-only format and mux softsubs. Local HEVC (hvc1) can be passed through without transcoding.",
+      "tools": [
+        "yt-dlp",
+        "tools/mux_softsub.py"
+      ],
+      "when": "delivery mode is not subtitle-only",
+      "outputs": [
+        "*.softsub.mkv",
+        "*.softsub.mp4",
+        "*.softsub.probe.json"
+      ]
+    },
+    {
+      "id": "qa",
+      "description": "Check font coverage; subtitle-only -> verify_subtitle_only.py; still -> verify_still_video.py; original softsub -> verify_delivery.py; inspect preview/report.",
+      "tools": [
+        "tools/check_font_coverage.py",
+        "tools/verify_subtitle_only.py",
+        "tools/verify_still_video.py",
+        "tools/verify_delivery.py"
+      ],
+      "success": [
+        "FONT_COVERAGE_PASS",
+        "SUBTITLE_ONLY_VERIFY_PASS or STILL_VERIFY_PASS or VERIFY_PASS"
+      ],
+      "outputs": [
+        "report.md",
+        "ass_preview.png (optional for subtitle-only)"
+      ]
+    }
   ],
   "required_final_files": {
-    "always": ["{prefix}.bilingual.ass", "{prefix}.bilingual.srt", "{prefix}.bilingual.vtt", "{prefix}.zh-CN.srt", "{prefix}.zh-CN.vtt", "{prefix}.ja-raw.srt", "{prefix}.ja-raw.vtt", "stats.json", "report.md", "ass_preview.png"],
-    "still_image_mode": ["{prefix}.still.mp4", "{prefix}.still.mkv (optional lossless)"],
-    "original_softsub_mode": ["{prefix}.softsub.mkv", "{prefix}.softsub.mp4", "{prefix}.softsub.probe.json"],
-    "audio_only_without_image": ["audio input + subtitle files; state no video"]
+    "always": [
+      "{prefix}.bilingual.ass",
+      "{prefix}.bilingual.srt",
+      "{prefix}.bilingual.vtt",
+      "{prefix}.zh-CN.srt",
+      "{prefix}.zh-CN.vtt",
+      "{prefix}.ja-raw.srt",
+      "{prefix}.ja-raw.vtt",
+      "stats.json",
+      "report.md"
+    ],
+    "subtitle_only_mode": [
+      "Only the above subtitle files + stats.json + report.md; optional QA PNG allowed; NO audio/video files (mp4/mkv/m4a/mp3/etc.)"
+    ],
+    "still_image_mode": [
+      "{prefix}.still.mp4",
+      "{prefix}.still.mkv (optional lossless)",
+      "ass_preview.png"
+    ],
+    "original_softsub_mode": [
+      "{prefix}.softsub.mkv",
+      "{prefix}.softsub.mp4",
+      "{prefix}.softsub.probe.json",
+      "ass_preview.png"
+    ],
+    "audio_only_without_image": [
+      "audio input + subtitle files; state no video"
+    ]
   },
-  "not_bundled": ["yt-dlp", "ffmpeg/ffprobe", "ChickenRice and models", "fonts", "cookies", "real video/audio", "actual transcripts/translations"]
+  "not_bundled": [
+    "yt-dlp",
+    "ffmpeg/ffprobe",
+    "ChickenRice and models",
+    "fonts",
+    "cookies",
+    "real video/audio",
+    "actual transcripts/translations"
+  ],
+  "delivery_modes": {
+    "subtitle-only": {
+      "flag": "--subtitle-only",
+      "alias": "--mode subtitles-only",
+      "priority": "highest; overrides image/still/original modes",
+      "acquisition": "audio for ASR only; no video track download",
+      "do_not_run": [
+        "tools/render_still_video.py",
+        "tools/mux_softsub.py",
+        "tools/verify_still_video.py",
+        "tools/verify_delivery.py"
+      ],
+      "final_dir": "subtitle files + stats.json + report.md only; optional QA PNG; no audio or video media",
+      "validator": "tools/verify_subtitle_only.py",
+      "success": "SUBTITLE_ONLY_VERIFY_PASS"
+    }
+  }
 }

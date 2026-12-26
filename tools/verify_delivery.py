@@ -111,8 +111,10 @@ def main():
         a = [s for s in streams if s.get("codec_type") == "audio"]
         subs = [s for s in streams if s.get("codec_type") == "subtitle"]
         att = [s for s in streams if s.get("codec_type") == "attachment"]
-        ok(len(v) == 1 and v[0].get("codec_name") == "h264",
-           "%s video is H.264 (%sx%s)" % (ext, v[0].get("width"), v[0].get("height")) if v else "%s has video" % ext)
+        ok(len(v) == 1 and v[0].get("codec_name") in ("h264", "hevc"),
+           "%s video is H.264/HEVC codec=%s (%sx%s)" %
+           (ext, v[0].get("codec_name"), v[0].get("width"), v[0].get("height"))
+           if v else "%s has video" % ext)
         ok(len(a) >= 1, "%s has audio" % ext)
         if a:
             ac = a[0].get("codec_name")

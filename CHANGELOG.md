@@ -1,5 +1,23 @@
 # 版本记录
 
+## v1.2.0 — 2026-12-26
+
+- 新增 `tools/bilibili_favorites.py`：把**整个 Bilibili 收藏夹**作为原视频/音轨来源（也支持单个
+  Bilibili 视频 URL）。`--list-only` 只枚举；默认处理收藏夹全部条目、同一夹内重复 BV 去重；
+  `--parts first` 默认夹内多 P 仅做 P1，`--parts all` 才做全部分 P；`--limit N` 用于局部预演。
+  自动建 `manifest.json`（每 job 的 prefix / source_url / audio.primary / video.path / status），
+  并生成 `favorites_inventory.json`、`job.json`、`NEXT_STEPS.md`。
+- 新增**字幕-only 选项**：`bilibili_favorites.py --subtitle-only`（等价
+  `--mode subtitles-only`）。只下载 ASR 音轨，不下载视频轨、不渲染静态图、不 mux；最终
+  `final/` 只交付字幕文件（+stats/report，可选 QA PNG），禁止音频/视频文件。
+- 新增 `tools/verify_subtitle_only.py`：检查字幕文件齐全、条数与 `stats.json` 一致，
+  并强制 final 中无任何音频/视频媒体；成功标志 `SUBTITLE_ONLY_VERIFY_PASS`。
+- `workflow.json` 升到 schema/1.2，增加 `delivery_modes.subtitle-only`、收藏夹适配器与阶段。
+- `mux_softsub.py` / `verify_delivery.py` 接受 **H.264 或 HEVC** 视频流直通；本地 HEVC
+  （`hvc1`）不再强迫转码（Bilibili 下载默认仍是最高兼容 H.264）。此前的本机局部修复正式纳入包。
+- 更新 README、AGENT_RUNBOOK（新增 1.1 字幕-only、1.2 整夹、10C QA）、INPUT_SOURCES、
+  STILL_VIDEO、CHECKLIST、报告模板与 VALIDATION。
+
 ## v1.1.0 — 2026-12-24
 
 - 新增 `INPUT_SOURCES.md`：Bilibili、**nicoch（Niconico Channel / Channel Plus）**、

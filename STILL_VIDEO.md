@@ -1,6 +1,7 @@
 # 给定图片 + 烧录字幕的静态视频 / 纯音频模式
 
-v1.1.0 新增。适用于：
+v1.1.0 新增；v1.2.0 增加优先于它的 **`--subtitle-only`（只输出字幕）**：
+该选项生效时即使有图片也**不渲染静态视频**，只交付字幕文件（见 Runbook 1.1）。适用于：
 
 - 用户给了一张背景图，**不想下载原视频**（YouTube / nicoch / Bilibili / 本地视频都可用）；
 - 输入只有音频（ASR 后拿到字幕），需要生成一个可直接播放的视频；
@@ -30,7 +31,7 @@ v1.1.0 新增。适用于：
 ```powershell
 $Image = 'D:\media\my_cover.png'       # 用户给定的图片
 $AudioForAsr = $FlacInput              # 有 FLAC 用它；否则 $AacInput / 本地音轨
-$Pkg = 'C:\handoff\asmr_bilingual_workflow_v1.1.0'
+$Pkg = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
 
 & python -X utf8 "$Pkg\tools\render_still_video.py" `
   --image $Image `

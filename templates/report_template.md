@@ -10,15 +10,15 @@
 
 ## 媒体形态与交付文件
 
-媒体形态：{{still 静态图+烧录字幕 / original softsub 原画面软字幕 / audio-only 纯音频无图}}  
+媒体形态：{{subtitle-only 只输出字幕 / still 静态图+烧录字幕 / original softsub 原画面软字幕 / audio-only 纯音频无图}}  
 最终目录：`{{FINAL_DIR}}`
 
-- 主成品：`{{MAIN_OUTPUT}}` — {{例如 1920×1080 H.264/AAC 烧录双语字幕，或 H.264+FLAC+ASS 软字幕}}
+- 主成品：`{{MAIN_OUTPUT}}` — {{例如 1920×1080 H.264/AAC 烧录双语字幕、H.264+FLAC+ASS 软字幕，或 subtitle-only 无视频仅字幕}}
 - 其它成品：{{*.still.mkv（可选 FLAC）/ *.softsub.mp4 等；没有则写“无”}}
 - `{{PREFIX}}.bilingual.ass`、`{{PREFIX}}.bilingual.srt` / `.vtt`
 - `{{PREFIX}}.zh-CN.srt` / `.vtt`（{{N}} 条）
 - `{{PREFIX}}.ja-raw.srt` / `.vtt`（{{N}} 条）
-- `stats.json`、`report.md`、`ass_preview.png`
+- `stats.json`、`report.md`；`ass_preview.png`（subtitle-only 可选 QA）
 - {{如有：*.softsub.probe.json / *.still.* 等}}
 
 ## 输入与音频/视频
@@ -29,7 +29,9 @@
 - 若做 still（给定图片）：图片路径 `{{IMAGE}}`，`--fit {{cover/contain}}`，
   {{1920x1080}}、{{15}} fps、CRF {{18}}、x264 preset {{medium}}，音频 {{AAC 192k / copy 源编码}}。
 - 若做原画面 softsub：视频轨 {{格式 id/分辨率/fps/codec/字节数}}；有没有 1080P/60fps，实际选了哪档及原因。
-- 若 audio-only 无图：只有音频输入 {{...}}；明确没有视频轨。
+- 若 subtitle-only：只取 ASR 音频输入 {{...}}；**未下载视频轨、未渲染、未封装**，final 无音视频；已跑 `verify_subtitle_only.py` → `SUBTITLE_ONLY_VERIFY_PASS`。
+- 若 audio-only 无图（未指定 subtitle-only）：只有音频输入 {{...}}；明确没有视频轨。
+- 若来源是整个 Bilibili 收藏夹：favorites URL、条目总数/处理数/跳过重复数、`manifest.json` 路径、失败项、`--parts` 与 `--limit`（如有）。
 
 ## 转写
 
@@ -53,6 +55,7 @@
 - 原画面：`mux_softsub.py` 自动嵌入字体 {{字体 1}}、{{字体 2}}；输出大小 MKV {{N}} / MP4 {{N}}；
   `verify_delivery.py` → `VERIFY_PASS`；尾部 5 秒解码通过。
 - 若 only audio：无视频；字幕文件数量/校验通过；明确告知需用户给图再生成视频。
+- 若 subtitle-only：`verify_subtitle_only.py` → `SUBTITLE_ONLY_VERIFY_PASS`；final 内无媒体文件；不得声称生成了视频。
 - 重要质量限制：{{ASR 误识、未人工听校、非语音无声学字幕、含成人向内容等}}。
 
 ## 备注

@@ -1,6 +1,7 @@
 # 输入来源适配：Bilibili / nicoch / YouTube / 本地
 
-v1.1.0 起，`AGENT_RUNBOOK.md` 的探测→转写→翻译→字幕→校验流程适用于四种来源。
+v1.2.0 起，`AGENT_RUNBOOK.md` 的探测→转写→翻译→字幕→校验流程适用于单个视频、整个
+Bilibili 收藏夹、nicoch、YouTube、本地文件；字幕-only 选项适用于所有来源。
 **只要拿到音轨，从 `AGENT_RUNBOOK.md` 第 5 步（ChickenRice）继续即可。**
 如果用户给了一张背景图，不需要下载原视频画面：只取音轨，然后按 [STILL_VIDEO.md](STILL_VIDEO.md)
 生成“给定图片 + 烧录字幕 + 音频”的视频即可。
@@ -8,7 +9,7 @@ v1.1.0 起，`AGENT_RUNBOOK.md` 的探测→转写→翻译→字幕→校验流
 公共变量沿用 Runbook：
 
 ```powershell
-$Pkg   = 'C:\handoff\asmr_bilingual_workflow_v1.1.0'
+$Pkg   = 'C:\handoff\asmr_bilingual_workflow_v1.2.0'
 $Work  = 'C:\ASMR-Work'
 $InDir = Join-Path $Work 'input'
 $YtDlp = 'C:\Tools\yt-dlp\yt-dlp.exe'
@@ -24,6 +25,42 @@ $Prefix = 'src_xxxxxxxx'   # 输出文件名前缀，任意安全字符；例如
 - 格式化选择：视频-only 最高兼容 H.264；音频有 `30251` FLAC 就优先 FLAC，没有则 `30280` AAC。
 - 用 `--cookies $Cookies`（本机 Netscape cookie 文件）；不要输出 Cookie。
 - 只有音频、且有给定图片 → 跳过视频轨下载，直接用 `$FlacInput`/`$AacInput` 渲染静态图视频。
+- **只要字幕**：`--subtitle-only` / `--mode subtitles-only` 的优先级最高；只取 ASR 音轨，
+  不下载视频轨、不渲染、不封装，`final/` 只有字幕文件/统计/报告。
+
+### 1.1 整个 Bilibili 收藏夹（v1.2.0）
+
+收藏夹 URL（或旧的 `https://www.bilibili.com/medialist/detail/ml<id>`）可用新工具一次性
+准备整个列表，支持私有收藏夹（cookie 只下载当前账号本来可见的条目）：
+
+```powershell
+$FavUrl = 'https://space.bilibili.com/<mid>/favlist?fid=<fid>&ftype=create'
+$FavWork = Join-Path $Work 'favorites\fav_<fid>'
+
+# 先枚举、不下载；看 favorites_inventory.json
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" --url $FavUrl `
+  --work-root $FavWork --list-only --cookies $Cookies --yt-dlp $YtDlp
+
+# 整个收藏夹作为原视频（最高兼容 H.264 + 音频；默认夹内每个多P只做 P1）
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" --url $FavUrl `
+  --work-root $FavWork --mode original `
+  --cookies $Cookies --yt-dlp $YtDlp --ffmpeg-dir $FFmpegDir
+
+# 只输出字幕：只下载音频，不下载视频轨、不渲染、不封装
+python -X utf8 "$Pkg\tools\bilibili_favorites.py" --url $FavUrl `
+  --work-root $FavWork --subtitle-only `
+  --cookies $Cookies --yt-dlp $YtDlp --ffmpeg-dir $FFmpegDir
+```
+
+- `--parts first|all`：默认 `first`（多 P 视频只做 P1）；想连同夹内多 P 视频全部分 P 处理才加
+  `--parts all`。`--limit N` 只建议用于预演/分块，整夹默认不限制。重复 BV 自动去重。
+- `--mode still --image <png>` 也可配合整夹：只下载音频，之后逐条用给定图片跑 `render_still_video.py`。
+- 产出 `<work-root>/manifest.json`（jobs + failures + mode/deliverables）、
+  `favorites_inventory.json`、`NEXT_STEPS.md`、每个 job 的 `output/<prefix>/job.json`。
+  对每个 job，按 Runbook 第 5–7 节 ASR→翻译→字幕；`original` 才用 `video.path` 封装，
+  `still` 才渲染，`subtitles-only` 只交付字幕并跑 `verify_subtitle_only.py`。
+- 私有/失效/无权限条目会记入 `failures` 且命令返回非 0；不要尝试绕过权限。
+  本工具只准备源，不会自动 ASR/翻译/渲染。Cookie 只传路径，不写入清单/报告。
 
 ## 2. nicoch（Niconico Channel / Channel Plus）
 
